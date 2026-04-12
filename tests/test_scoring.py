@@ -3,11 +3,11 @@ from backend.services.scoring import calcular_score_diario, DEFAULT_PESOS
 CONFIG = {
     "meta_hora_madrugar": "07:00",
     "meta_horas_intelectual": 4,
-    "peso_gym_running": 20,
+    "peso_gym_running": 25,
     "peso_comer_bien": 20,
-    "peso_madrugar": 20,
-    "peso_rutina": 15,
-    "peso_intelectual": 25,
+    "peso_madrugar": 15,
+    "peso_rutina": 10,
+    "peso_intelectual": 30,
 }
 
 
@@ -47,8 +47,8 @@ def test_score_madrugar_tarde():
         "madrugar": [{"tipo": "hora", "datos": {"hora": "08:00"}}],
     }
     resultado = calcular_score_diario(entries_por_cat, CONFIG)
-    # 60 min tarde / 6 min por punto = 10 puntos perdidos → 20 - 10 = 10
-    assert resultado["scores_por_categoria"]["madrugar"] == 10
+    # peso=15, 60min/(120/15)=60/8=7.5 lost, 15-7.5=7.5 -> round=8
+    assert resultado["scores_por_categoria"]["madrugar"] == 8
 
 
 def test_score_madrugar_muy_tarde():
@@ -67,7 +67,8 @@ def test_score_rutina_parcial():
         ],
     }
     resultado = calcular_score_diario(entries_por_cat, CONFIG)
-    assert resultado["scores_por_categoria"]["rutina"] == 6  # 3 + 3
+    # 2/5 items, peso=10, 2*(10/5)=4
+    assert resultado["scores_por_categoria"]["rutina"] == 4
 
 
 def test_score_intelectual_parcial():
@@ -77,8 +78,8 @@ def test_score_intelectual_parcial():
         ],
     }
     resultado = calcular_score_diario(entries_por_cat, CONFIG)
-    # 2/4 horas = 50% de 25 = 12.5 → round = 12
-    assert resultado["scores_por_categoria"]["intelectual"] == 12
+    # 2/4h = 50% of 30 = 15
+    assert resultado["scores_por_categoria"]["intelectual"] == 15
 
 
 def test_score_intelectual_mixto():
@@ -90,8 +91,8 @@ def test_score_intelectual_mixto():
         ],
     }
     resultado = calcular_score_diario(entries_por_cat, CONFIG)
-    # 1h + 45min + 30min = 2.25h / 4h = 56.25% de 25 = 14.06 → round = 14
-    assert resultado["scores_por_categoria"]["intelectual"] == 14
+    # 1h + 45min + 30min = 2.25h / 4h = 56.25% of 30 = 16.875 -> 17
+    assert resultado["scores_por_categoria"]["intelectual"] == 17
 
 
 def test_categorias_suman_100():

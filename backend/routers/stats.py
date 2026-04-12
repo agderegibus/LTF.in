@@ -14,11 +14,11 @@ def _get_config(db: Session) -> dict:
         "meta_hora_madrugar": "07:00",
         "meta_horas_intelectual": "4",
         "meta_km_semanal": "20",
-        "peso_gym_running": "20",
+        "peso_gym_running": "25",
         "peso_comer_bien": "20",
-        "peso_madrugar": "20",
-        "peso_rutina": "15",
-        "peso_intelectual": "25",
+        "peso_madrugar": "15",
+        "peso_rutina": "10",
+        "peso_intelectual": "30",
     }
     rows = db.query(Config).all()
     for row in rows:

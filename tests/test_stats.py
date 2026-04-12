@@ -20,8 +20,8 @@ def test_stats_today_con_entries(client):
     })
     response = client.get("/api/stats/today")
     data = response.json()
-    assert data["scores_por_categoria"]["gym_running"] == 20
-    assert data["scores_por_categoria"]["madrugar"] == 20
+    assert data["scores_por_categoria"]["gym_running"] == 25
+    assert data["scores_por_categoria"]["madrugar"] == 15
     assert data["score_total"] >= 40
 
 

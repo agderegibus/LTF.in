@@ -1,11 +1,11 @@
 from datetime import datetime
 
 DEFAULT_PESOS = {
-    "gym_running": 20,
+    "gym_running": 25,
     "comer_bien": 20,
-    "madrugar": 20,
-    "rutina": 15,
-    "intelectual": 25,
+    "madrugar": 15,
+    "rutina": 10,
+    "intelectual": 30,
 }
 
 # Finanzas does NOT participate in daily score
