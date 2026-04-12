@@ -2,7 +2,6 @@ import { useEffect, useState, useCallback, useRef } from 'react'
 import type { StatsToday, StatsWeek, EntryOut } from './types'
 import { getStatsToday, getStatsWeek, postEntries, deleteEntry } from './api'
 import { ToastProvider, useToast } from './components/Toast'
-import QuoteBanner from './components/QuoteBanner'
 import TopBar from './components/TopBar'
 import ScoreBanner from './components/ScoreBanner'
 import WhatsNext from './components/WhatsNext'
@@ -196,7 +195,6 @@ function AppInner() {
   // ── Render ─────────────────────────────────────────────────────────────────
   return (
     <div className="app fade-in">
-      <QuoteBanner />
 
       <TopBar
         racha={rachaGlobal}

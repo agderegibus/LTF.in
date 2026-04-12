@@ -1,3 +1,6 @@
+import { useState } from 'react'
+import { getQuoteOfTheDay, getRandomQuote } from '../quotes'
+
 interface TopBarProps {
   racha: number
   score: number
@@ -13,8 +16,8 @@ function getGreeting(): string {
 }
 
 function getStatusText(score: number): string {
-  if (score === 100) return 'PERFECT DAY. \u{1f525}\u{1f525}\u{1f525}'
-  if (score >= 80) return 'Beast mode. \u{1f525}'
+  if (score === 100) return 'PERFECT DAY. 🔥🔥🔥'
+  if (score >= 80) return 'Beast mode. 🔥'
   if (score >= 60) return 'Solid progress.'
   if (score >= 30) return 'Building momentum.'
   if (score > 0) return 'Getting started...'
@@ -22,6 +25,8 @@ function getStatusText(score: number): string {
 }
 
 export default function TopBar({ racha, score, onSettingsClick }: TopBarProps) {
+  const [quote, setQuote] = useState(getQuoteOfTheDay())
+
   const ahora = new Date()
   const fecha = ahora.toLocaleDateString('en-US', {
     weekday: 'long',
@@ -36,26 +41,35 @@ export default function TopBar({ racha, score, onSettingsClick }: TopBarProps) {
     <header style={styles.header}>
       <div style={styles.left}>
         <div>
-          <div className="greeting-text">{greeting}</div>
-          <div className="greeting-subtitle">lock in</div>
-          <div className="greeting-status">{status}</div>
+          <div style={styles.greetingLine}>
+            <span style={styles.greeting}>{greeting}</span>
+            <span style={styles.status}>{status}</span>
+          </div>
+          <div style={styles.title}>lock in</div>
+          <div style={styles.quoteRow}>
+            <span style={styles.quoteText}>"{quote.text}" — {quote.author}</span>
+            <button
+              onClick={() => setQuote(getRandomQuote())}
+              type="button"
+              style={styles.refreshBtn}
+              title="New quote"
+            >↻</button>
+          </div>
         </div>
-        {racha > 0 && (
-          <span style={styles.badge}>
-            &#x1f525; {racha} {racha === 1 ? 'day' : 'days'}
-          </span>
-        )}
       </div>
       <div style={styles.right}>
+        {racha > 0 && (
+          <span style={styles.badge}>
+            🔥 {racha} {racha === 1 ? 'day' : 'days'}
+          </span>
+        )}
         <span style={styles.fecha}>{fecha}</span>
         <button
           onClick={onSettingsClick}
           type="button"
           style={styles.gearBtn}
           title="Settings"
-        >
-          &#9881;&#65039;
-        </button>
+        >⚙️</button>
       </div>
     </header>
   )
@@ -64,21 +78,73 @@ export default function TopBar({ racha, score, onSettingsClick }: TopBarProps) {
 const styles: Record<string, React.CSSProperties> = {
   header: {
     display: 'flex',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     justifyContent: 'space-between',
-    padding: '20px 0 24px',
+    padding: '20px 0 20px',
     borderBottom: '1px solid #1e1e1e',
-    marginBottom: '28px',
+    marginBottom: '24px',
+    gap: '16px',
   },
   left: {
+    flex: 1,
+    minWidth: 0,
+  },
+  greetingLine: {
     display: 'flex',
     alignItems: 'center',
-    gap: '12px',
+    gap: '8px',
+    marginBottom: '2px',
+  },
+  greeting: {
+    fontSize: '13px',
+    fontWeight: 400,
+    color: '#888',
+    letterSpacing: '0.02em',
+  },
+  status: {
+    fontSize: '11px',
+    color: '#555',
+  },
+  title: {
+    fontSize: '22px',
+    fontWeight: 300,
+    letterSpacing: '-0.5px',
+    color: '#fff',
+    lineHeight: 1.2,
+  },
+  quoteRow: {
+    display: 'flex',
+    alignItems: 'flex-start',
+    gap: '6px',
+    marginTop: '6px',
+  },
+  quoteText: {
+    fontSize: '11px',
+    color: '#555',
+    fontStyle: 'italic',
+    lineHeight: 1.4,
+    overflow: 'hidden',
+    display: '-webkit-box',
+    WebkitLineClamp: 2,
+    WebkitBoxOrient: 'vertical' as const,
+  },
+  refreshBtn: {
+    background: 'none',
+    border: 'none',
+    color: '#444',
+    cursor: 'pointer',
+    fontSize: '12px',
+    padding: '0 2px',
+    flexShrink: 0,
+    transition: 'color 0.2s',
+    lineHeight: 1,
+    marginTop: '1px',
   },
   right: {
     display: 'flex',
     alignItems: 'center',
-    gap: '12px',
+    gap: '10px',
+    flexShrink: 0,
   },
   badge: {
     fontSize: '10px',
@@ -90,11 +156,12 @@ const styles: Record<string, React.CSSProperties> = {
     border: '1px solid rgba(255, 140, 66, 0.2)',
     borderRadius: '20px',
     padding: '3px 10px',
+    whiteSpace: 'nowrap' as const,
   },
   fecha: {
-    fontSize: '12px',
-    color: '#555555',
-    letterSpacing: '0.02em',
+    fontSize: '11px',
+    color: '#555',
+    whiteSpace: 'nowrap' as const,
   },
   gearBtn: {
     background: 'none',
