@@ -147,16 +147,13 @@ function AppInner() {
     prevScoreRef.current = score
   }, [statsHoy])
 
-  const handleQuickInput = async (texto: string) => {
-    await postEntries([
-      {
-        categoria: 'general',
-        tipo: 'nota',
-        datos: { texto },
-        texto_original: texto,
-        fuente: 'web',
-      },
-    ])
+  const handleParsedEntries = async (entries: import('./smartParser').ParsedEntry[]) => {
+    await postEntries(entries.map(e => ({
+      ...e,
+      fuente: 'web',
+    })))
+    playSound('log')
+    addToast(`Logged ${entries.length} ${entries.length === 1 ? 'entry' : 'entries'}!`, 0)
     await cargar()
   }
 
@@ -231,7 +228,11 @@ function AppInner() {
         onCategoryClick={(catId) => setModalCat(catId)}
       />
 
-      <QuickInput onSubmit={handleQuickInput} />
+      <QuickInput
+        onParsedEntries={handleParsedEntries}
+        onOpenModal={(catId) => setModalCat(catId)}
+        onUnparsed={(text) => addToast(`Couldn't parse: "${text}"`, 0)}
+      />
 
       {/* Ultrawide: 2 columns. Normal: single column */}
       <div className="app-ultrawide">
