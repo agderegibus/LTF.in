@@ -412,6 +412,14 @@ function FormIntelectual({
 
 // ── Subform: rutina ──────────────────────────────────────────────────────────
 
+const RUTINA_ITEMS = [
+  { tipo: 'no_bedrotting', label: 'No bedrotting', desc: 'Got up productive' },
+  { tipo: 'hacer_cama', label: 'Made bed', desc: 'Bed is made' },
+  { tipo: 'orden', label: 'Tidy up', desc: 'Cleaned space / desk' },
+  { tipo: 'higiene', label: 'Hygiene', desc: 'Shower / skincare / grooming' },
+  { tipo: 'no_doomscroll', label: 'No doomscrolling', desc: 'No wasted time on socials' },
+]
+
 function FormRutina({
   entriesHoy,
   onSubmit,
@@ -419,62 +427,78 @@ function FormRutina({
   entriesHoy: EntryOut[]
   onSubmit: (datos: any[]) => void
 }) {
-  const yaNoBedroteado = entriesHoy.some(
-    (e) => e.categoria === 'rutina' && e.tipo === 'no_bedrotting'
-  )
-  const yaHizoCama = entriesHoy.some(
-    (e) => e.categoria === 'rutina' && e.tipo === 'hacer_cama'
+  const alreadyDone = new Set(
+    entriesHoy
+      .filter(e => e.categoria === 'rutina' && e.datos?.cumplido)
+      .map(e => e.tipo)
   )
 
-  const [noBedrot, setNoBedrot] = useState(!yaNoBedroteado)
-  const [hizoCama, setHizoCama] = useState(!yaHizoCama)
+  const [checked, setChecked] = useState<Set<string>>(new Set())
+
+  const toggle = (tipo: string) => {
+    if (alreadyDone.has(tipo)) return
+    setChecked(prev => {
+      const next = new Set(prev)
+      if (next.has(tipo)) next.delete(tipo)
+      else next.add(tipo)
+      return next
+    })
+  }
 
   const handleGuardar = () => {
-    const entries: any[] = []
-    if (noBedrot && !yaNoBedroteado) {
-      entries.push({ categoria: 'rutina', tipo: 'no_bedrotting', datos: { cumplido: true } })
-    }
-    if (hizoCama && !yaHizoCama) {
-      entries.push({ categoria: 'rutina', tipo: 'hacer_cama', datos: { cumplido: true } })
-    }
+    const entries = Array.from(checked)
+      .filter(tipo => !alreadyDone.has(tipo))
+      .map(tipo => ({ categoria: 'rutina', tipo, datos: { cumplido: true } }))
     if (entries.length > 0) onSubmit(entries)
   }
 
+  const totalItems = RUTINA_ITEMS.length
+  const doneCount = alreadyDone.size + checked.size
+
   return (
     <>
-      <div
-        className={`check-item${noBedrot ? ' checked' : ''}`}
-        onClick={() => setNoBedrot((v) => !v)}
-      >
-        <div className="check-box">
-          {noBedrot && <span style={{ fontSize: '12px', color: '#fff' }}>✓</span>}
-        </div>
-        <span style={{ fontSize: '14px', color: 'var(--text-secondary)' }}>
-          No bedrotting (got up productive)
-          {yaNoBedroteado && (
-            <span style={{ color: 'var(--fire-mid)', marginLeft: '8px', fontSize: '11px' }}>
-              ✓ already logged
-            </span>
-          )}
+      <div style={{
+        textAlign: 'center', marginBottom: '12px', padding: '8px',
+        background: 'var(--bg-base)', borderRadius: 'var(--radius-sm)',
+      }}>
+        <span style={{ fontSize: '10px', color: 'var(--text-muted)', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+          Routine checklist
         </span>
+        <div style={{ fontSize: '18px', fontWeight: 300, color: doneCount === totalItems ? '#ff8c42' : '#fff', marginTop: '4px' }}>
+          {doneCount}/{totalItems}
+        </div>
       </div>
 
-      <div
-        className={`check-item${hizoCama ? ' checked' : ''}`}
-        onClick={() => setHizoCama((v) => !v)}
-      >
-        <div className="check-box">
-          {hizoCama && <span style={{ fontSize: '12px', color: '#fff' }}>✓</span>}
-        </div>
-        <span style={{ fontSize: '14px', color: 'var(--text-secondary)' }}>
-          Made the bed
-          {yaHizoCama && (
-            <span style={{ color: 'var(--fire-mid)', marginLeft: '8px', fontSize: '11px' }}>
-              ✓ already logged
-            </span>
-          )}
-        </span>
-      </div>
+      {RUTINA_ITEMS.map(item => {
+        const done = alreadyDone.has(item.tipo)
+        const isChecked = done || checked.has(item.tipo)
+
+        return (
+          <div
+            key={item.tipo}
+            className={`check-item${isChecked ? ' checked' : ''}`}
+            onClick={() => toggle(item.tipo)}
+            style={{ opacity: done ? 0.6 : 1, cursor: done ? 'default' : 'pointer' }}
+          >
+            <div className="check-box">
+              {isChecked && <span style={{ fontSize: '12px', color: '#fff' }}>✓</span>}
+            </div>
+            <div>
+              <span style={{ fontSize: '14px', color: 'var(--text-secondary)' }}>
+                {item.label}
+              </span>
+              <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '1px' }}>
+                {item.desc}
+                {done && (
+                  <span style={{ color: 'var(--fire-mid)', marginLeft: '8px' }}>
+                    ✓ logged
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+        )
+      })}
 
       <div style={{ marginTop: 'var(--gap-md)' }}>
         <button className="btn-fire" onClick={handleGuardar} type="button">

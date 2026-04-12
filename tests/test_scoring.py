@@ -18,6 +18,9 @@ def test_score_dia_perfecto():
         "rutina": [
             {"tipo": "no_bedrotting", "datos": {"cumplido": True}},
             {"tipo": "hacer_cama", "datos": {"cumplido": True}},
+            {"tipo": "orden", "datos": {"cumplido": True}},
+            {"tipo": "higiene", "datos": {"cumplido": True}},
+            {"tipo": "no_doomscroll", "datos": {"cumplido": True}},
         ],
         "intelectual": [
             {"tipo": "maestria", "datos": {"horas": 2}},
@@ -55,10 +58,11 @@ def test_score_rutina_parcial():
     entries_por_cat = {
         "rutina": [
             {"tipo": "no_bedrotting", "datos": {"cumplido": True}},
+            {"tipo": "orden", "datos": {"cumplido": True}},
         ],
     }
     resultado = calcular_score_diario(entries_por_cat, CONFIG)
-    assert resultado["scores_por_categoria"]["rutina"] == 8
+    assert resultado["scores_por_categoria"]["rutina"] == 6  # 3 + 3
 
 
 def test_score_intelectual_parcial():

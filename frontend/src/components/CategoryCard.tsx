@@ -38,10 +38,17 @@ function formatEntryDetail(catId: string, entry: EntryOut): string {
       const timeStr = totalMin >= 60 ? `${(totalMin / 60).toFixed(1)}h` : totalMin > 0 ? `${totalMin}min` : ''
       return `${subtype}${timeStr ? ` · ${timeStr}` : ''}${detail ? ` · ${detail}` : ''}`
     }
-    case 'rutina':
-      if (entry.tipo === 'no_bedrotting') return d.cumplido ? '✓ No bedrotting' : '✗ Bedrotted'
-      if (entry.tipo === 'hacer_cama') return d.cumplido ? '✓ Made the bed' : '✗ Bed unmade'
-      return entry.tipo
+    case 'rutina': {
+      const labels: Record<string, string> = {
+        no_bedrotting: 'No bedrotting',
+        hacer_cama: 'Made bed',
+        orden: 'Tidy up',
+        higiene: 'Hygiene',
+        no_doomscroll: 'No doomscrolling',
+      }
+      const label = labels[entry.tipo] || entry.tipo
+      return d.cumplido ? `✓ ${label}` : `✗ ${label}`
+    }
     case 'madrugar':
       return `${d.hora || d.hora_despertar || '?'}`
     default:

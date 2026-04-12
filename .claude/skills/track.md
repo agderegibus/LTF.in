@@ -87,10 +87,12 @@ curl -s http://localhost:8000/api/stats/today
 **Wake Up Early:**
 - "me levanté a las HH:MM" → madrugar, tipo hora, datos: {hora: "HH:MM"}
 
-**Routine:**
+**Routine (5 sub-items, 3 pts each):**
 - "no bedrotteé" / "productive morning" → rutina, tipo no_bedrotting, datos: {cumplido: true}
-- "bedrotteé" / "stayed in bed" → rutina, tipo no_bedrotting, datos: {cumplido: false}
 - "hice la cama" / "made the bed" → rutina, tipo hacer_cama, datos: {cumplido: true}
+- "ordené" / "tidied up" / "limpié" → rutina, tipo orden, datos: {cumplido: true}
+- "me bañé" / "skincare" / "hygiene done" → rutina, tipo higiene, datos: {cumplido: true}
+- "no doomscrolleé" / "no socials" → rutina, tipo no_doomscroll, datos: {cumplido: true}
 
 **Focus Time (intellectual):**
 - "estudié X horas" / "studied X hours" → intelectual, tipo maestria, datos: {horas: X, subtipo: "maestria"}

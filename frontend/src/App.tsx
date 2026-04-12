@@ -60,11 +60,9 @@ function getDatoLabel(
       return `${mias.length} session`
     }
     case 'rutina': {
-      const noBedrot = mias.some((e) => e.tipo === 'no_bedrotting')
-      const hizoCama = mias.some((e) => e.tipo === 'hacer_cama')
-      if (noBedrot && hizoCama) return '✓✓'
-      if (noBedrot || hizoCama) return '✓'
-      return '—'
+      const done = mias.filter(e => e.datos?.cumplido).length
+      if (done === 0) return '—'
+      return `${done}/5 ✓`
     }
     case 'madrugar': {
       const e = mias[0]

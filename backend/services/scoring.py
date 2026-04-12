@@ -36,19 +36,28 @@ def _score_madrugar(entries: list[dict], meta: str) -> int:
     return max(0, round(20 - puntos_perdidos))
 
 
+RUTINA_ITEMS = [
+    {"tipo": "no_bedrotting", "label": "No bedrotting", "pts": 3},
+    {"tipo": "hacer_cama", "label": "Made bed", "pts": 3},
+    {"tipo": "orden", "label": "Tidy up", "pts": 3},
+    {"tipo": "higiene", "label": "Hygiene", "pts": 3},
+    {"tipo": "no_doomscroll", "label": "No doomscrolling", "pts": 3},
+]
+
+
 def _score_rutina(entries: list[dict]) -> int:
-    """Rutina: no_bedrotting (8 pts) + hacer_cama (7 pts) = 15."""
+    """Rutina: 5 sub-items × 3 pts = 15."""
     if not entries:
         return 0
-    no_bedrot = any(
-        e.get("datos", {}).get("cumplido", False)
-        for e in entries if e.get("tipo") == "no_bedrotting"
-    )
-    hizo_cama = any(
-        e.get("datos", {}).get("cumplido", False)
-        for e in entries if e.get("tipo") == "hacer_cama"
-    )
-    return (8 if no_bedrot else 0) + (7 if hizo_cama else 0)
+    score = 0
+    for item in RUTINA_ITEMS:
+        done = any(
+            e.get("datos", {}).get("cumplido", False)
+            for e in entries if e.get("tipo") == item["tipo"]
+        )
+        if done:
+            score += item["pts"]
+    return score
 
 
 def _score_intelectual(entries: list[dict], meta_horas: float) -> int:
