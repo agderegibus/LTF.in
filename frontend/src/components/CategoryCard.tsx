@@ -1,40 +1,71 @@
 import { useState } from 'react'
+import type { EntryOut } from '../types'
 
 interface CategoryCardProps {
+  catId: string
   nombre: string
   emoji: string
   datoLabel: string
-  score: number        // 0–100
+  score: number
+  peso: number
   racha: number
   maxRacha: number
+  entries: EntryOut[]
   onClick?: () => void
 }
 
-function getBarClass(score: number): string {
-  if (score >= 70) return 'bar-hot'
-  if (score >= 35) return 'bar-warm'
+function getBarClass(pct: number): string {
+  if (pct >= 70) return 'bar-hot'
+  if (pct >= 35) return 'bar-warm'
   return 'bar-cold'
 }
 
-function getScoreGlow(score: number): string {
-  if (score >= 80) return '0 0 20px rgba(255, 107, 43, 0.2)'
-  if (score >= 60) return '0 0 12px rgba(255, 107, 43, 0.1)'
-  return 'none'
+function formatEntryDetail(catId: string, entry: EntryOut): string {
+  const d = entry.datos || {}
+  switch (catId) {
+    case 'gym_running':
+      if (d.km) return `${d.km} km${d.tiempo_min ? ` en ${d.tiempo_min}'` : ''}${d.pace ? ` (${d.pace})` : ''}`
+      if (d.tipo || d.tipo_actividad) return `${d.tipo || d.tipo_actividad}${d.minutos ? ` · ${d.minutos}'` : ''}`
+      return entry.tipo || 'actividad'
+    case 'comer_bien':
+      return `${d.descripcion || entry.tipo || 'comida'} ${d.sana === false ? '🍔' : '🥗'}`
+    case 'finanzas':
+      return `$${(d.monto || 0).toLocaleString('es-AR')}${d.concepto ? ` · ${d.concepto}` : ''}`
+    case 'maestria':
+      return `${d.horas || 0}hs${d.tema ? ` · ${d.tema}` : ''}`
+    case 'programar':
+      return `${d.horas || 0}hs${d.proyecto ? ` · ${d.proyecto}` : ''}`
+    case 'aprender': {
+      const min = d.minutos || (d.horas ? d.horas * 60 : 0)
+      return `${min ? `${min}'` : ''}${d.tema ? ` · ${d.tema}` : ''}`
+    }
+    case 'rutina':
+      if (entry.tipo === 'no_bedrotting') return d.cumplido ? '✓ No bedrotteé' : '✗ Bedrotteé'
+      if (entry.tipo === 'hacer_cama') return d.cumplido ? '✓ Hice la cama' : '✗ No hice'
+      return entry.tipo
+    case 'madrugar':
+      return `${d.hora || d.hora_despertar || '?'}`
+    default:
+      return entry.texto_original || entry.tipo || ''
+  }
 }
 
 export default function CategoryCard({
+  catId,
   nombre,
   emoji,
   datoLabel,
   score,
+  peso,
   racha,
   maxRacha,
+  entries,
   onClick,
 }: CategoryCardProps) {
   const [hovered, setHovered] = useState(false)
 
-  const pct = Math.min(100, Math.max(0, score))
-  const barClass = getBarClass(score)
+  const pct = peso > 0 ? Math.min(100, Math.round((score / peso) * 100)) : 0
+  const barClass = getBarClass(pct)
   const activo = score > 0
 
   return (
@@ -45,7 +76,7 @@ export default function CategoryCard({
           ? activo ? 'rgba(255, 107, 43, 0.3)' : '#2a2a2a'
           : activo ? 'rgba(255, 107, 43, 0.12)' : '#222222',
         background: hovered ? '#1f1f1f' : '#1a1a1a',
-        boxShadow: hovered ? getScoreGlow(score) : 'none',
+        boxShadow: hovered && activo ? '0 0 20px rgba(255, 107, 43, 0.15)' : 'none',
         transform: hovered ? 'translateY(-2px)' : 'translateY(0)',
         cursor: onClick ? 'pointer' : 'default',
         position: 'relative',
@@ -54,65 +85,58 @@ export default function CategoryCard({
       onMouseLeave={() => setHovered(false)}
       onClick={onClick}
     >
-      {/* Ícono "+" en hover */}
+      {/* + icon on hover */}
       {onClick && (
-        <span
-          style={{
-            position: 'absolute',
-            top: '10px',
-            right: '10px',
-            fontSize: '14px',
-            color: 'var(--fire-mid)',
-            opacity: hovered ? 1 : 0,
-            transition: 'opacity 0.2s ease',
-            lineHeight: 1,
-            pointerEvents: 'none',
-          }}
-        >
-          +
-        </span>
+        <span style={{
+          position: 'absolute', top: 10, right: 10,
+          fontSize: 14, color: 'var(--fire-mid)',
+          opacity: hovered ? 1 : 0,
+          transition: 'opacity 0.2s ease',
+          pointerEvents: 'none',
+        }}>+</span>
       )}
 
       {/* Header */}
       <div style={styles.header}>
-        <span className="label" style={{ color: activo ? '#888888' : '#444444' }}>
-          {nombre}
-        </span>
+        <span className="label" style={{ color: activo ? '#888' : '#444' }}>{nombre}</span>
         <span style={styles.emoji}>{emoji}</span>
       </div>
 
-      {/* Valor principal */}
-      <div style={{
-        ...styles.valor,
-        color: activo ? '#ffffff' : '#444444',
-      }}>
+      {/* Main value */}
+      <div style={{ ...styles.valor, color: activo ? '#fff' : '#444' }}>
         {datoLabel}
       </div>
 
-      {/* Barra de progreso */}
+      {/* Progress bar */}
       <div style={styles.barWrapper}>
         <div className="bar-track">
-          <div
-            className={`bar-fill ${barClass}`}
-            style={{ width: `${pct}%` }}
-          />
+          <div className={`bar-fill ${barClass}`} style={{ width: `${pct}%` }} />
         </div>
-        <span style={{
-          ...styles.pct,
-          color: activo ? '#ff8c42' : '#333333',
-        }}>
-          {activo ? `${Math.round(score)}` : '0'}
+        <span style={{ ...styles.pct, color: activo ? '#ff8c42' : '#333' }}>
+          {score}/{peso}
         </span>
       </div>
 
-      {/* Racha */}
+      {/* Logged entries */}
+      {entries.length > 0 && (
+        <div style={styles.entriesLog}>
+          {entries.slice(0, 4).map((e, i) => (
+            <div key={e.id || i} style={styles.entryLine}>
+              {formatEntryDetail(catId, e)}
+            </div>
+          ))}
+          {entries.length > 4 && (
+            <div style={{ ...styles.entryLine, color: '#444' }}>+{entries.length - 4} más</div>
+          )}
+        </div>
+      )}
+
+      {/* Streak */}
       <div style={styles.footer}>
         {racha > 0 ? (
           <span style={styles.racha}>
             🔥 {racha}d
-            {maxRacha > racha && (
-              <span style={styles.maxRacha}> / {maxRacha}</span>
-            )}
+            {maxRacha > racha && <span style={styles.maxRacha}> / {maxRacha}</span>}
           </span>
         ) : (
           <span style={styles.sinRacha}>sin racha</span>
@@ -125,12 +149,12 @@ export default function CategoryCard({
 const styles: Record<string, React.CSSProperties> = {
   card: {
     background: '#1a1a1a',
-    border: '1px solid #222222',
-    borderRadius: '12px',
-    padding: '16px',
+    border: '1px solid #222',
+    borderRadius: 12,
+    padding: 16,
     display: 'flex',
     flexDirection: 'column',
-    gap: '10px',
+    gap: 8,
     transition: 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
     userSelect: 'none' as const,
   },
@@ -139,48 +163,30 @@ const styles: Record<string, React.CSSProperties> = {
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  emoji: {
-    fontSize: '18px',
-    lineHeight: 1,
-  },
+  emoji: { fontSize: 18, lineHeight: 1 },
   valor: {
-    fontSize: '24px',
-    fontWeight: 300,
-    letterSpacing: '-0.01em',
-    lineHeight: 1.1,
-    minHeight: '28px',
-    color: '#ffffff',
+    fontSize: 24, fontWeight: 300, letterSpacing: '-0.01em',
+    lineHeight: 1.1, minHeight: 28,
     transition: 'color 0.3s ease',
   },
-  barWrapper: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '8px',
-  },
+  barWrapper: { display: 'flex', alignItems: 'center', gap: 8 },
   pct: {
-    fontSize: '10px',
-    fontWeight: 600,
-    letterSpacing: '0.05em',
-    flexShrink: 0,
-    width: '20px',
-    textAlign: 'right' as const,
+    fontSize: 10, fontWeight: 600, letterSpacing: '0.05em',
+    flexShrink: 0, textAlign: 'right' as const,
+    whiteSpace: 'nowrap' as const,
     transition: 'color 0.3s ease',
   },
-  footer: {
-    marginTop: '2px',
+  entriesLog: {
+    display: 'flex', flexDirection: 'column', gap: 2,
+    paddingTop: 4, borderTop: '1px solid #1f1f1f',
   },
-  racha: {
-    fontSize: '11px',
-    color: '#ff8c42',
-    fontWeight: 500,
+  entryLine: {
+    fontSize: 11, color: '#666', lineHeight: 1.4,
+    overflow: 'hidden', textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap' as const,
   },
-  maxRacha: {
-    color: '#555555',
-    fontSize: '10px',
-  },
-  sinRacha: {
-    fontSize: '10px',
-    color: '#333333',
-    letterSpacing: '0.05em',
-  },
+  footer: { marginTop: 2 },
+  racha: { fontSize: 11, color: '#ff8c42', fontWeight: 500 },
+  maxRacha: { color: '#555', fontSize: 10 },
+  sinRacha: { fontSize: 10, color: '#333', letterSpacing: '0.05em' },
 }

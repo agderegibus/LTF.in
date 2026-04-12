@@ -137,7 +137,15 @@ function FormGymRunning({ onSubmit }: { onSubmit: (datos: any[]) => void }) {
   )
 }
 
-// ── Subform: comer_bien ──────────────────────────────────────────────────────
+// ── Subform: comer_bien (3 comidas fijas) ────────────────────────────────────
+
+const COMIDAS = [
+  { key: 'almuerzo', label: 'Almuerzo', emoji: '🍽️' },
+  { key: 'merienda', label: 'Merienda', emoji: '☕' },
+  { key: 'cena', label: 'Cena', emoji: '🌙' },
+] as const
+
+type ComidaState = { descripcion: string; tipo: 'healthy' | 'cheat' | null }
 
 function FormComerBien({
   entriesHoy,
@@ -146,100 +154,115 @@ function FormComerBien({
   entriesHoy: EntryOut[]
   onSubmit: (datos: any[]) => void
 }) {
-  const [descripcion, setDescripcion] = useState('')
-  const [sana, setSana] = useState(true)
-  const [comidas, setComidas] = useState<{ descripcion: string; sana: boolean }[]>([])
+  const comidasHoy = entriesHoy.filter((e) => e.categoria === 'comer_bien')
 
-  const agregar = () => {
-    if (!descripcion.trim()) return
-    setComidas((prev) => [...prev, { descripcion: descripcion.trim(), sana }])
-    setDescripcion('')
-    setSana(true)
+  // Inicializar con lo ya registrado
+  const getExisting = (key: string) => {
+    const existing = comidasHoy.find((e) => e.datos?.comida === key || e.tipo === key)
+    if (existing) return {
+      descripcion: existing.datos?.descripcion || '',
+      tipo: (existing.datos?.sana === false ? 'cheat' : 'healthy') as 'healthy' | 'cheat',
+    }
+    return { descripcion: '', tipo: null as 'healthy' | 'cheat' | null }
+  }
+
+  const [comidas, setComidas] = useState<Record<string, ComidaState>>({
+    almuerzo: getExisting('almuerzo'),
+    merienda: getExisting('merienda'),
+    cena: getExisting('cena'),
+  })
+
+  const updateComida = (key: string, field: Partial<ComidaState>) => {
+    setComidas(prev => ({ ...prev, [key]: { ...prev[key], ...field } }))
   }
 
   const handleGuardar = () => {
-    if (comidas.length === 0 && descripcion.trim()) agregar()
-    const nuevas = comidas.map((c) => ({
-      categoria: 'comer_bien',
-      tipo: c.sana ? 'sana' : 'no_sana',
-      datos: { descripcion: c.descripcion, sana: c.sana },
-    }))
-    if (nuevas.length > 0) onSubmit(nuevas)
+    const entries: any[] = []
+    for (const c of COMIDAS) {
+      const state = comidas[c.key]
+      // Solo enviar si tiene tipo seleccionado y no está ya registrado
+      const yaExiste = comidasHoy.some(e => e.datos?.comida === c.key || e.tipo === c.key)
+      if (state.tipo && !yaExiste) {
+        entries.push({
+          categoria: 'comer_bien',
+          tipo: c.key,
+          datos: {
+            comida: c.key,
+            descripcion: state.descripcion || c.label,
+            sana: state.tipo === 'healthy',
+          },
+        })
+      }
+    }
+    if (entries.length > 0) onSubmit(entries)
   }
-
-  const comidasHoy = entriesHoy.filter((e) => e.categoria === 'comer_bien')
 
   return (
     <>
-      {comidasHoy.length > 0 && (
-        <div className="entry-list">
-          <p style={{ fontSize: '10px', color: 'var(--text-muted)', marginBottom: '6px', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
-            Ya registrado hoy
-          </p>
-          {comidasHoy.map((e, i) => (
-            <div key={i} className="entry-list-item">
-              <span>{e.datos?.descripcion ?? e.tipo ?? 'comida'}</span>
-              <span style={{ color: e.datos?.sana !== false ? 'var(--fire-mid)' : 'var(--text-muted)' }}>
-                {e.datos?.sana !== false ? '✓ sana' : '✗'}
+      {COMIDAS.map(c => {
+        const state = comidas[c.key]
+        const yaExiste = comidasHoy.some(e => e.datos?.comida === c.key || e.tipo === c.key)
+        const existing = comidasHoy.find(e => e.datos?.comida === c.key || e.tipo === c.key)
+
+        return (
+          <div key={c.key} style={{
+            background: 'var(--bg-base)',
+            border: '1px solid var(--border)',
+            borderRadius: 'var(--radius-sm)',
+            padding: '12px',
+            marginBottom: 'var(--gap-sm)',
+            opacity: yaExiste ? 0.6 : 1,
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+              <span>{c.emoji}</span>
+              <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
+                {c.label}
               </span>
+              {yaExiste && (
+                <span style={{ fontSize: '10px', color: 'var(--fire-mid)', marginLeft: 'auto' }}>
+                  ✓ {existing?.datos?.sana === false ? 'cheat' : 'healthy'}
+                </span>
+              )}
             </div>
-          ))}
-        </div>
-      )}
 
-      {comidas.length > 0 && (
-        <div className="entry-list">
-          {comidas.map((c, i) => (
-            <div key={i} className="entry-list-item">
-              <span>{c.descripcion}</span>
-              <span style={{ color: c.sana ? 'var(--fire-mid)' : 'var(--text-muted)' }}>
-                {c.sana ? '✓ sana' : '✗'}
-              </span>
-            </div>
-          ))}
-        </div>
-      )}
+            {!yaExiste && (
+              <>
+                <input
+                  className="modal-input"
+                  type="text"
+                  placeholder={`¿qué ${c.key === 'merienda' ? 'merendaste' : c.key === 'almuerzo' ? 'almorzaste' : 'cenaste'}?`}
+                  value={state.descripcion}
+                  onChange={e => updateComida(c.key, { descripcion: e.target.value })}
+                  style={{ marginBottom: '8px', fontSize: '13px' }}
+                />
+                <div style={{ display: 'flex', gap: '6px' }}>
+                  <button
+                    type="button"
+                    className={`toggle-btn${state.tipo === 'healthy' ? ' active' : ''}`}
+                    onClick={() => updateComida(c.key, { tipo: 'healthy' })}
+                    style={{ flex: 1, padding: '6px', fontSize: '12px' }}
+                  >
+                    🥗 Healthy
+                  </button>
+                  <button
+                    type="button"
+                    className={`toggle-btn${state.tipo === 'cheat' ? ' active' : ''}`}
+                    onClick={() => updateComida(c.key, { tipo: 'cheat' })}
+                    style={{
+                      flex: 1, padding: '6px', fontSize: '12px',
+                      ...(state.tipo === 'cheat' ? { background: 'rgba(255,80,80,0.15)', borderColor: '#ff5050', color: '#ff5050' } : {}),
+                    }}
+                  >
+                    🍔 Cheat
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        )
+      })}
 
-      <div className="modal-field">
-        <label>Descripción</label>
-        <input
-          className="modal-input"
-          type="text"
-          placeholder="qué comiste"
-          value={descripcion}
-          onChange={(e) => setDescripcion(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && agregar()}
-        />
-      </div>
-
-      <div style={{ display: 'flex', gap: 'var(--gap-sm)', marginBottom: 'var(--gap-md)', alignItems: 'center' }}>
-        <button
-          className={`toggle-btn${sana ? ' active' : ''}`}
-          onClick={() => setSana(true)}
-          type="button"
-          style={{ flex: 'none', padding: '6px 16px' }}
-        >
-          Sana
-        </button>
-        <button
-          className={`toggle-btn${!sana ? ' active' : ''}`}
-          onClick={() => setSana(false)}
-          type="button"
-          style={{ flex: 'none', padding: '6px 16px' }}
-        >
-          No sana
-        </button>
-        <button
-          className="btn-ghost"
-          onClick={agregar}
-          type="button"
-          style={{ flex: 1 }}
-        >
-          + Agregar comida
-        </button>
-      </div>
-
-      <button className="btn-fire" onClick={handleGuardar} type="button">
+      <button className="btn-fire" onClick={handleGuardar} type="button" style={{ marginTop: 'var(--gap-sm)' }}>
         Guardar
       </button>
     </>
@@ -486,10 +509,10 @@ function FormRutina({
   const handleGuardar = () => {
     const entries: any[] = []
     if (noBedrot && !yaNoBedroteado) {
-      entries.push({ categoria: 'rutina', tipo: 'no_bedrotting', datos: { productivo: true } })
+      entries.push({ categoria: 'rutina', tipo: 'no_bedrotting', datos: { cumplido: true } })
     }
     if (hizoCama && !yaHizoCama) {
-      entries.push({ categoria: 'rutina', tipo: 'hacer_cama', datos: { hecho: true } })
+      entries.push({ categoria: 'rutina', tipo: 'hacer_cama', datos: { cumplido: true } })
     }
     if (entries.length > 0) onSubmit(entries)
   }
@@ -549,7 +572,7 @@ function FormMadrugar({ onSubmit }: { onSubmit: (datos: any[]) => void }) {
     onSubmit([{
       categoria: 'madrugar',
       tipo: 'despertar',
-      datos: { hora_despertar: hora },
+      datos: { hora },
     }])
   }
 

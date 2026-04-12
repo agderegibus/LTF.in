@@ -60,9 +60,10 @@ function getDatoLabel(
       return `${mias.length} sesión`
     }
     case 'comer_bien': {
-      const score = mias.reduce((s, e) => s + (Number(e.datos?.score) || 0), 0)
-      if (score > 0) return `${score}/10`
-      return `${mias.length} registro`
+      const sanas = mias.filter(e => e.datos?.sana !== false).length
+      const total = mias.length
+      if (total === 0) return '—'
+      return `${sanas}/${total} 🥗`
     }
     case 'programar': {
       const horas = mias.reduce((s, e) => s + (Number(e.datos?.horas) || 0), 0)
@@ -196,15 +197,20 @@ export default function App() {
           const streak = statsHoy.streaks[cat.id] ?? { actual: 0, max: 0 }
           const datoLabel = getDatoLabel(cat.id, statsHoy.entries_hoy, statsHoy.config)
 
+          const catEntries = statsHoy.entries_hoy.filter(e => e.categoria === cat.id)
+
           return (
             <CategoryCard
               key={cat.id}
+              catId={cat.id}
               nombre={cat.nombre}
               emoji={cat.emoji}
               datoLabel={datoLabel}
               score={score}
+              peso={cat.peso}
               racha={streak.actual}
               maxRacha={streak.max}
+              entries={catEntries}
               onClick={() => setModalCat(cat.id)}
             />
           )
