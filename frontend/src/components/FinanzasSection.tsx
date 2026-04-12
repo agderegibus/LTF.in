@@ -50,7 +50,8 @@ function mesActual(): string {
   return `${hoy.getFullYear()}-${String(hoy.getMonth() + 1).padStart(2, '0')}`
 }
 
-function formatDinero(n: number): string {
+function formatDinero(n: number, hide?: boolean): string {
+  if (hide) return '$•••••'
   return `$${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`
 }
 
@@ -61,6 +62,7 @@ export default function FinanzasSection() {
   const [datos, setDatos] = useState<BalanceData | null>(null)
   const [cargando, setCargando] = useState(true)
   const [collapsed, setCollapsed] = useState(false)
+  const [hidden, setHidden] = useState(false)
   const [seccionAbierta, setSeccionAbierta] = useState<SeccionAbierta>(null)
 
   // Formulario de agregar
@@ -208,7 +210,7 @@ export default function FinanzasSection() {
                 </span>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                   <span style={{ color: colorMonto, fontWeight: 600, fontSize: '13px' }}>
-                    {formatDinero(Number(entry.datos?.monto) || 0)}
+                    {formatDinero(Number(entry.datos?.monto) || 0, hidden)}
                   </span>
                   <button
                     type="button"
@@ -284,6 +286,23 @@ export default function FinanzasSection() {
           </button>
           <button
             type="button"
+            onClick={() => setHidden(!hidden)}
+            title={hidden ? 'Show amounts' : 'Hide amounts'}
+            style={{
+              background: 'none',
+              border: '1px solid var(--border)',
+              borderRadius: '6px',
+              color: hidden ? 'var(--fire-mid)' : 'var(--text-muted)',
+              fontSize: '14px',
+              padding: '3px 8px',
+              cursor: 'pointer',
+              marginLeft: '4px',
+            }}
+          >
+            {hidden ? '🙈' : '👁'}
+          </button>
+          <button
+            type="button"
             onClick={() => setCollapsed(!collapsed)}
             style={{
               background: 'none',
@@ -293,7 +312,6 @@ export default function FinanzasSection() {
               fontSize: '12px',
               padding: '4px 10px',
               cursor: 'pointer',
-              marginLeft: '4px',
             }}
           >
             {collapsed ? 'Show' : 'Hide'}
@@ -313,15 +331,15 @@ export default function FinanzasSection() {
               <div className="balance-cards">
                 <div className="balance-card">
                   <div className="label">Income</div>
-                  <div className="amount" style={{ color: '#4ade80' }}>{formatDinero(totales.ingresos)}</div>
+                  <div className="amount" style={{ color: '#4ade80' }}>{formatDinero(totales.ingresos, hidden)}</div>
                 </div>
                 <div className="balance-card">
                   <div className="label">Fixed Expenses</div>
-                  <div className="amount" style={{ color: '#ff8c42' }}>{formatDinero(totales.gastos_fijos)}</div>
+                  <div className="amount" style={{ color: '#ff8c42' }}>{formatDinero(totales.gastos_fijos, hidden)}</div>
                 </div>
                 <div className="balance-card">
                   <div className="label">Variable Expenses</div>
-                  <div className="amount" style={{ color: '#ff6b2b' }}>{formatDinero(totales.gastos_variables)}</div>
+                  <div className="amount" style={{ color: '#ff6b2b' }}>{formatDinero(totales.gastos_variables, hidden)}</div>
                 </div>
               </div>
 
@@ -329,7 +347,7 @@ export default function FinanzasSection() {
               <div className="balance-total">
                 <div className="label">Net Balance</div>
                 <div className="amount" style={{ color: balancePositivo ? '#4ade80' : '#ff4444' }}>
-                  {balancePositivo ? '' : '-'}{formatDinero(totales.balance)}
+                  {balancePositivo ? '' : '-'}{formatDinero(totales.balance, hidden)}
                 </div>
               </div>
 
