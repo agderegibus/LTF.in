@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react'
 import type { StatsToday, StatsWeek, EntryOut } from './types'
-import { getStatsToday, getStatsWeek, postEntries } from './api'
+import { getStatsToday, getStatsWeek, postEntries, deleteEntry } from './api'
 import TopBar from './components/TopBar'
 import ScoreBanner from './components/ScoreBanner'
 import QuickInput from './components/QuickInput'
@@ -9,6 +9,7 @@ import WeekHeatmap from './components/WeekHeatmap'
 import EntryModal from './components/EntryModal'
 import SettingsModal from './components/SettingsModal'
 import FinanzasSection from './components/FinanzasSection'
+import EntriesTable from './components/EntriesTable'
 
 // ── Category definitions (5 scoring categories) ─────────────────────────────
 
@@ -198,6 +199,14 @@ export default function App() {
           )
         })}
       </div>
+
+      <EntriesTable
+        entries={statsHoy.entries_hoy}
+        onDelete={async (id) => {
+          await deleteEntry(id)
+          await cargar()
+        }}
+      />
 
       <WeekHeatmap
         dias={statsSemana.dias}
