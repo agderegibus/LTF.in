@@ -6,6 +6,7 @@ import ScoreBanner from './components/ScoreBanner'
 import QuickInput from './components/QuickInput'
 import CategoryCard from './components/CategoryCard'
 import WeekHeatmap from './components/WeekHeatmap'
+import EntryModal from './components/EntryModal'
 
 // ── Definición de categorías ────────────────────────────────────────────────
 
@@ -23,7 +24,7 @@ const CATEGORIAS: CatDef[] = [
   { id: 'comer_bien',     nombre: 'Comer bien',       emoji: '🥗',  peso: 15 },
   { id: 'programar',      nombre: 'Programar',        emoji: '💻',  peso: 15 },
   { id: 'aprender',       nombre: 'Aprender',         emoji: '🧠',  peso: 10 },
-  { id: 'no_bedrotting',  nombre: 'No Bedrotting',    emoji: '🚫',  peso: 10 },
+  { id: 'rutina',         nombre: 'Rutina',            emoji: '🛏️',  peso: 10 },
   { id: 'madrugar',       nombre: 'Madrugar',         emoji: '⏰',  peso: 15 },
 ]
 
@@ -75,12 +76,12 @@ function getDatoLabel(
       if (temas.length > 0) return String(temas[0]).slice(0, 12)
       return `${mias.length} entrada`
     }
-    case 'no_bedrotting': {
-      const productivas = mias.filter(
-        (e) => e.tipo === 'productivo' || e.datos?.productivo === true
-      ).length
-      if (productivas > 0) return '✓ activo'
-      return mias.length > 0 ? 'registrado' : '—'
+    case 'rutina': {
+      const noBedrot = mias.some((e) => e.tipo === 'no_bedrotting')
+      const hizoCama = mias.some((e) => e.tipo === 'hacer_cama')
+      if (noBedrot && hizoCama) return '✓✓'
+      if (noBedrot || hizoCama) return '✓'
+      return '—'
     }
     case 'madrugar': {
       const e = mias[0]
@@ -100,6 +101,7 @@ export default function App() {
   const [statsSemana, setStatsSemana] = useState<StatsWeek | null>(null)
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [modalCat, setModalCat] = useState<string | null>(null)
 
   const cargar = useCallback(async () => {
     try {
@@ -203,6 +205,7 @@ export default function App() {
               score={score}
               racha={streak.actual}
               maxRacha={streak.max}
+              onClick={() => setModalCat(cat.id)}
             />
           )
         })}
@@ -213,6 +216,26 @@ export default function App() {
         promedio={statsSemana.promedio}
         nivel={statsSemana.nivel}
       />
+
+      {/* Modal de entrada manual */}
+      {modalCat && (() => {
+        const cat = CATEGORIAS.find((c) => c.id === modalCat)
+        if (!cat) return null
+        return (
+          <EntryModal
+            catId={cat.id}
+            catNombre={cat.nombre}
+            catEmoji={cat.emoji}
+            entriesHoy={statsHoy.entries_hoy}
+            onGuardar={async (entries) => {
+              await postEntries(entries)
+              setModalCat(null)
+              await cargar()
+            }}
+            onCerrar={() => setModalCat(null)}
+          />
+        )
+      })()}
     </div>
   )
 }

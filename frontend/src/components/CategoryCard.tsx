@@ -7,6 +7,7 @@ interface CategoryCardProps {
   score: number        // 0–100
   racha: number
   maxRacha: number
+  onClick?: () => void
 }
 
 function getBarClass(score: number): string {
@@ -28,6 +29,7 @@ export default function CategoryCard({
   score,
   racha,
   maxRacha,
+  onClick,
 }: CategoryCardProps) {
   const [hovered, setHovered] = useState(false)
 
@@ -45,10 +47,32 @@ export default function CategoryCard({
         background: hovered ? '#1f1f1f' : '#1a1a1a',
         boxShadow: hovered ? getScoreGlow(score) : 'none',
         transform: hovered ? 'translateY(-2px)' : 'translateY(0)',
+        cursor: onClick ? 'pointer' : 'default',
+        position: 'relative',
       }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
+      onClick={onClick}
     >
+      {/* Ícono "+" en hover */}
+      {onClick && (
+        <span
+          style={{
+            position: 'absolute',
+            top: '10px',
+            right: '10px',
+            fontSize: '14px',
+            color: 'var(--fire-mid)',
+            opacity: hovered ? 1 : 0,
+            transition: 'opacity 0.2s ease',
+            lineHeight: 1,
+            pointerEvents: 'none',
+          }}
+        >
+          +
+        </span>
+      )}
+
       {/* Header */}
       <div style={styles.header}>
         <span className="label" style={{ color: activo ? '#888888' : '#444444' }}>
@@ -107,7 +131,6 @@ const styles: Record<string, React.CSSProperties> = {
     display: 'flex',
     flexDirection: 'column',
     gap: '10px',
-    cursor: 'default',
     transition: 'all 0.25s cubic-bezier(0.4, 0, 0.2, 1)',
     userSelect: 'none' as const,
   },
