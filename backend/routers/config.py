@@ -9,7 +9,6 @@ router = APIRouter(prefix="/api/config", tags=["config"])
 DEFAULTS = {
     "meta_hora_madrugar": "07:00",
     "meta_horas_intelectual": "4",
-    "meta_km_semanal": "20",
     "peso_gym_running": "25",
     "peso_comer_bien": "20",
     "peso_madrugar": "15",
