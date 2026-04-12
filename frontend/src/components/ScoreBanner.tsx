@@ -15,14 +15,8 @@ function getScoreColor(score: number): string {
 }
 
 function getLevelEmoji(nivel: string): string {
-  const mapa: Record<string, string> = {
-    'S': '\u{1f451}',
-    'A': '\u26a1',
-    'B': '\u{1f525}',
-    'C': '\u{1f4c8}',
-    'D': '\u{1f331}',
-  }
-  return mapa[nivel] ?? '\u{1f4ca}'
+  const mapa: Record<string, string> = { S: '👑', A: '⚡', B: '🔥', C: '📈', D: '🌱' }
+  return mapa[nivel] ?? '📊'
 }
 
 export default function ScoreBanner({ stats, week, yesterdayScore }: ScoreBannerProps) {
@@ -123,21 +117,21 @@ export default function ScoreBanner({ stats, week, yesterdayScore }: ScoreBanner
               marginBottom: 8,
               fontWeight: 500,
             }}>
-              {delta > 0 ? `\u2191${delta}` : delta < 0 ? `\u2193${Math.abs(delta)}` : '='} vs yesterday
+              {delta > 0 ? `↑${delta}` : delta < 0 ? `↓${Math.abs(delta)}` : '='} vs yesterday
             </div>
           )}
 
           <div style={styles.statsRow}>
             <StatBox
               label="streak"
-              value={rachaGlobal > 0 ? `${rachaGlobal}d` : '\u2014'}
-              icon="\u{1f525}"
+              value={rachaGlobal > 0 ? `${rachaGlobal}d` : '—'}
+              icon="🔥"
               highlight={rachaGlobal >= 3}
             />
             <StatBox
               label="habits"
               value={`${habitosCompletados}/${totalHabitos}`}
-              icon="\u2713"
+              icon="✓"
               highlight={habitosCompletados >= totalHabitos * 0.75}
             />
             <StatBox
