@@ -40,21 +40,19 @@ export default function TopBar({ racha, score, onSettingsClick }: TopBarProps) {
   return (
     <header style={styles.header}>
       <div style={styles.left}>
-        <div>
-          <div style={styles.greetingLine}>
-            <span style={styles.greeting}>{greeting}</span>
-            <span style={styles.status}>{status}</span>
-          </div>
-          <div style={styles.title}>lock in</div>
-          <div style={styles.quoteRow}>
-            <span style={styles.quoteText}>"{quote.text}" — {quote.author}</span>
-            <button
-              onClick={() => setQuote(getRandomQuote())}
-              type="button"
-              style={styles.refreshBtn}
-              title="New quote"
-            >↻</button>
-          </div>
+        <div style={styles.titleLine}>
+          <span style={styles.greeting}>{greeting},</span>
+          <span style={styles.status}>{status}</span>
+          <span style={styles.title}>lock in</span>
+        </div>
+        <div style={styles.quoteRow}>
+          <span style={styles.quoteText}>"{quote.text}" — {quote.author}</span>
+          <button
+            onClick={() => setQuote(getRandomQuote())}
+            type="button"
+            style={styles.refreshBtn}
+            title="New quote"
+          >↻</button>
         </div>
       </div>
       <div style={styles.right}>
@@ -89,28 +87,29 @@ const styles: Record<string, React.CSSProperties> = {
     flex: 1,
     minWidth: 0,
   },
-  greetingLine: {
+  titleLine: {
     display: 'flex',
-    alignItems: 'center',
+    alignItems: 'baseline',
     gap: '8px',
-    marginBottom: '2px',
+    flexWrap: 'wrap' as const,
   },
   greeting: {
-    fontSize: '18px',
-    fontWeight: 400,
-    color: '#888',
-    letterSpacing: '0.02em',
+    fontSize: '28px',
+    fontWeight: 300,
+    color: 'rgba(255,255,255,0.35)',
+    letterSpacing: '-0.5px',
   },
   status: {
-    fontSize: '14px',
-    color: '#666',
+    fontSize: '28px',
+    fontWeight: 300,
+    color: 'rgba(255,255,255,0.25)',
+    letterSpacing: '-0.5px',
   },
   title: {
-    fontSize: '36px',
-    fontWeight: 300,
-    letterSpacing: '-1px',
+    fontSize: '28px',
+    fontWeight: 600,
+    letterSpacing: '-0.5px',
     color: '#fff',
-    lineHeight: 1.2,
   },
   quoteRow: {
     display: 'flex',
