@@ -71,6 +71,58 @@ html, body {
   padding: 0 var(--gap-lg) var(--gap-xl);
 }
 
+/* ── Ultrawide (≥2000px) ──────────────────── */
+@media (min-width: 2000px) {
+  .app {
+    max-width: 95vw;
+    padding: 0 48px 60px;
+  }
+  .cards-grid {
+    grid-template-columns: repeat(6, 1fr);
+    gap: 20px;
+  }
+  .stats-metrics {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+  .achievements-grid {
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+  }
+  .balance-cards {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .finanzas-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .metrics-stats {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .mini-heatmaps {
+    grid-template-columns: repeat(5, 1fr);
+  }
+  .score-ring-container {
+    gap: 48px;
+  }
+  .score-ring {
+    width: 180px;
+    height: 180px;
+  }
+  .score-ring-value .number {
+    font-size: 48px;
+  }
+  .entries-table th,
+  .entries-table td {
+    padding: 12px 20px;
+  }
+  .week-bars {
+    height: 160px;
+  }
+  .month-bars {
+    height: 80px;
+  }
+}
+
 /* ── Typography utilities ───────────────────── */
 .label {
   font-size: 10px;
