@@ -16,12 +16,12 @@ function getGreeting(): string {
 }
 
 function getStatusText(score: number): string {
-  if (score === 100) return 'PERFECT DAY. 🔥🔥🔥'
-  if (score >= 80) return 'Beast mode. 🔥'
-  if (score >= 60) return 'Solid progress.'
-  if (score >= 30) return 'Building momentum.'
-  if (score > 0) return 'Getting started...'
-  return "Time to start. Let's go."
+  if (score === 100) return 'perfect day'
+  if (score >= 80) return 'beast mode'
+  if (score >= 60) return 'solid progress'
+  if (score >= 30) return 'building momentum'
+  if (score > 0) return 'getting started'
+  return 'time to start'
 }
 
 export default function TopBar({ racha, score, onSettingsClick }: TopBarProps) {
@@ -41,8 +41,10 @@ export default function TopBar({ racha, score, onSettingsClick }: TopBarProps) {
     <header style={styles.header}>
       <div style={styles.left}>
         <div style={styles.titleLine}>
-          <span style={styles.greeting}>{greeting},</span>
-          <span style={styles.status}>{status}</span>
+          <span style={styles.greeting}>{greeting.toLowerCase()}</span>
+          <span style={styles.dot}>·</span>
+          <span style={styles.status}>{status.toLowerCase()}</span>
+          <span style={styles.dot}>·</span>
           <span style={styles.title}>lock in</span>
         </div>
         <div style={styles.quoteRow}>
@@ -104,6 +106,11 @@ const styles: Record<string, React.CSSProperties> = {
     fontWeight: 300,
     color: 'rgba(255,255,255,0.25)',
     letterSpacing: '-0.5px',
+  },
+  dot: {
+    fontSize: '28px',
+    fontWeight: 300,
+    color: 'rgba(255,255,255,0.15)',
   },
   title: {
     fontSize: '28px',
