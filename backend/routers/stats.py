@@ -18,6 +18,8 @@ def _get_config(db: Session) -> dict:
         "peso_madrugar": "15",
         "peso_rutina": "10",
         "peso_intelectual": "30",
+        "x_mode_enabled": "false",
+        "peso_x_mode": "0",
     }
     rows = db.query(Config).all()
     for row in rows:
@@ -25,6 +27,8 @@ def _get_config(db: Session) -> dict:
     result = {
         "meta_hora_madrugar": defaults["meta_hora_madrugar"],
         "meta_horas_intelectual": float(defaults["meta_horas_intelectual"]),
+        "x_mode_enabled": defaults["x_mode_enabled"],
+        "peso_x_mode": float(defaults["peso_x_mode"]),
     }
     # Add weights as floats
     for cat in ["gym_running", "comer_bien", "madrugar", "rutina", "intelectual"]:
