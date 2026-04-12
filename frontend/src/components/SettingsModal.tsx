@@ -61,11 +61,20 @@ export default function SettingsModal({ onClose }: SettingsModalProps) {
     return () => document.removeEventListener('keydown', handleKey)
   }, [handleKey])
 
-  const totalPesos = pesos.reduce((s, p) => s + p, 0)
+  const xPesoNum = xModeEnabled ? (Number(xModePeso) || 0) : 0
+  const totalPesos = pesos.reduce((s, p) => s + p, 0) + xPesoNum
 
   const applyPreset = (nombre: string) => {
-    const valores = PRESETS[nombre]
-    if (valores) setPesos(valores)
+    const base = PRESETS[nombre]
+    if (!base) return
+    if (xModeEnabled && xPesoNum > 0) {
+      // Scale down proportionally to make room for X mode
+      const baseTotal = base.reduce((s, v) => s + v, 0)
+      const target = 100 - xPesoNum
+      setPesos(base.map(v => Math.round((v / baseTotal) * target)))
+    } else {
+      setPesos([...base])
+    }
   }
 
   const handlePesoChange = (idx: number, val: string) => {
@@ -233,8 +242,7 @@ export default function SettingsModal({ onClose }: SettingsModalProps) {
               )}
               {xModeEnabled && (
                 <p style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '8px' }}>
-                  Points added to your daily score when logged. Set to 0 for streak-only tracking.
-                  {Number(xModePeso) > 0 && ` Total max score: ${totalPesos + Number(xModePeso)}`}
+                  Part of your daily 100. Adjust other weights so the total stays at 100.
                 </p>
               )}
             </div>
