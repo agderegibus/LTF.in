@@ -14,15 +14,24 @@ def _get_config(db: Session) -> dict:
         "meta_hora_madrugar": "07:00",
         "meta_horas_intelectual": "4",
         "meta_km_semanal": "20",
+        "peso_gym_running": "20",
+        "peso_comer_bien": "20",
+        "peso_madrugar": "20",
+        "peso_rutina": "15",
+        "peso_intelectual": "25",
     }
     rows = db.query(Config).all()
     for row in rows:
         defaults[row.key] = row.value
-    return {
+    result = {
         "meta_hora_madrugar": defaults["meta_hora_madrugar"],
         "meta_horas_intelectual": float(defaults["meta_horas_intelectual"]),
         "meta_km_semanal": float(defaults["meta_km_semanal"]),
     }
+    # Add weights as floats
+    for cat in ["gym_running", "comer_bien", "madrugar", "rutina", "intelectual"]:
+        result[f"peso_{cat}"] = float(defaults[f"peso_{cat}"])
+    return result
 
 
 def _entries_a_dict(entries: list[Entry]) -> dict[str, list[dict]]:

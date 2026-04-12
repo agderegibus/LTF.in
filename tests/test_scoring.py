@@ -1,8 +1,13 @@
-from backend.services.scoring import calcular_score_diario, CATEGORIAS
+from backend.services.scoring import calcular_score_diario, DEFAULT_PESOS
 
 CONFIG = {
     "meta_hora_madrugar": "07:00",
     "meta_horas_intelectual": 4,
+    "peso_gym_running": 20,
+    "peso_comer_bien": 20,
+    "peso_madrugar": 20,
+    "peso_rutina": 15,
+    "peso_intelectual": 25,
 }
 
 
@@ -90,5 +95,5 @@ def test_score_intelectual_mixto():
 
 
 def test_categorias_suman_100():
-    total = sum(c["peso"] for c in CATEGORIAS.values())
+    total = sum(DEFAULT_PESOS.values())
     assert total == 100
