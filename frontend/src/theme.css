@@ -1097,6 +1097,61 @@ html, body {
   to { opacity: 0; transform: translateX(40px); }
 }
 
+/* Floating pomodoro timer */
+.floating-timer {
+  position: fixed;
+  bottom: 24px;
+  left: 24px;
+  z-index: 50;
+  background: var(--bg-card);
+  border: 1px solid rgba(255, 107, 43, 0.3);
+  border-radius: 24px;
+  padding: 8px 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+}
+
+.floating-timer:hover {
+  border-color: var(--fire-mid);
+  transform: translateY(-2px);
+}
+
+.floating-timer.running {
+  animation: pulse-fire 2s ease-in-out infinite;
+}
+
+.floating-timer .time {
+  font-size: 16px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+}
+
+.floating-timer .phase {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--fire-mid);
+}
+
+.floating-timer.on-break {
+  border-color: rgba(74, 222, 128, 0.3);
+}
+.floating-timer.on-break .phase {
+  color: #4ade80;
+}
+
+@media (max-width: 768px) {
+  .floating-timer {
+    bottom: 16px;
+    left: 16px;
+  }
+}
+
 /* Celebration particles */
 .celebration {
   position: fixed;

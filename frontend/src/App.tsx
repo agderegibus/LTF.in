@@ -14,6 +14,9 @@ import FinanzasSection from './components/FinanzasSection'
 import BodyMetrics from './components/BodyMetrics'
 import EntriesTable from './components/EntriesTable'
 import Celebration from './components/Celebration'
+import FloatingTimer from './components/FloatingTimer'
+import { usePomodoro } from './hooks/usePomodoro'
+import { playSound } from './sounds'
 
 // ── Category definitions (5 scoring categories) ─────────────────────────────
 
@@ -94,6 +97,20 @@ function AppInner() {
 
   const { addToast } = useToast()
 
+  const cargarRef = useRef<() => Promise<void>>()
+
+  const pomodoro = usePomodoro(async (subtype, minutes) => {
+    await postEntries([{
+      categoria: 'intelectual',
+      tipo: subtype,
+      datos: { minutos: minutes, subtipo: subtype, fuente: 'pomodoro' },
+      fuente: 'manual',
+    }])
+    playSound('pomodoroComplete')
+    addToast('Pomodoro complete!', 0)
+    if (cargarRef.current) await cargarRef.current()
+  })
+
   const cargar = useCallback(async () => {
     try {
       setError(null)
@@ -106,6 +123,8 @@ function AppInner() {
       setCargando(false)
     }
   }, [])
+
+  cargarRef.current = cargar
 
   useEffect(() => {
     cargar()
@@ -120,6 +139,7 @@ function AppInner() {
     if (score >= 100 && prevScoreRef.current < 100 && !hasShownCelebration.current) {
       setCelebrationTrigger(true)
       hasShownCelebration.current = true
+      playSound('celebration')
       // Reset trigger after animation
       setTimeout(() => setCelebrationTrigger(false), 4000)
     }
@@ -272,10 +292,13 @@ function AppInner() {
               await postEntries(entries)
               setModalCat(null)
               const peso = statsHoy.config?.[`peso_${cat.id}`] ?? cat.peso
+              playSound('log')
               addToast('Logged!', peso)
               await cargar()
             }}
             onCerrar={() => setModalCat(null)}
+            pomodoroState={cat.id === 'intelectual' ? pomodoro.state : undefined}
+            pomodoroControls={cat.id === 'intelectual' ? { start: pomodoro.start, pause: pomodoro.pause, reset: pomodoro.reset, setSubtype: pomodoro.setSubtype } : undefined}
           />
         )
       })()}
@@ -284,6 +307,12 @@ function AppInner() {
       {showSettings && (
         <SettingsModal onClose={() => { setShowSettings(false); cargar() }} />
       )}
+
+      {/* Floating pomodoro timer */}
+      <FloatingTimer
+        state={pomodoro.state}
+        onClick={() => setModalCat('intelectual')}
+      />
 
       {/* Celebration overlay */}
       <Celebration trigger={celebrationTrigger} />

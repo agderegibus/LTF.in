@@ -1,76 +1,27 @@
-import { useState, useEffect, useRef, useCallback } from 'react'
+import type { PomodoroPhase } from '../hooks/usePomodoro'
 
 interface PomodoroTimerProps {
-  onComplete: (minutes: number) => void
+  phase: PomodoroPhase
+  secondsLeft: number
+  running: boolean
+  onStart: () => void
+  onPause: () => void
+  onReset: () => void
 }
-
-type Phase = 'idle' | 'work' | 'break'
 
 const WORK_SECONDS = 25 * 60
 const BREAK_SECONDS = 5 * 60
 
-export default function PomodoroTimer({ onComplete }: PomodoroTimerProps) {
-  const [phase, setPhase] = useState<Phase>('idle')
-  const [secondsLeft, setSecondsLeft] = useState(WORK_SECONDS)
-  const [running, setRunning] = useState(false)
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
-
+export default function PomodoroTimer({
+  phase,
+  secondsLeft,
+  running,
+  onStart,
+  onPause,
+  onReset,
+}: PomodoroTimerProps) {
   const totalSeconds = phase === 'break' ? BREAK_SECONDS : WORK_SECONDS
   const progress = 1 - secondsLeft / totalSeconds
-
-  const clearTimer = useCallback(() => {
-    if (intervalRef.current) {
-      clearInterval(intervalRef.current)
-      intervalRef.current = null
-    }
-  }, [])
-
-  useEffect(() => {
-    if (!running) {
-      clearTimer()
-      return
-    }
-
-    intervalRef.current = setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
-          if (phase === 'work') {
-            onComplete(25)
-            setPhase('break')
-            setRunning(true)
-            return BREAK_SECONDS
-          } else {
-            // break ended
-            setPhase('idle')
-            setRunning(false)
-            return WORK_SECONDS
-          }
-        }
-        return prev - 1
-      })
-    }, 1000)
-
-    return clearTimer
-  }, [running, phase, onComplete, clearTimer])
-
-  const handleStart = () => {
-    if (phase === 'idle') {
-      setPhase('work')
-      setSecondsLeft(WORK_SECONDS)
-    }
-    setRunning(true)
-  }
-
-  const handlePause = () => {
-    setRunning(false)
-  }
-
-  const handleReset = () => {
-    setRunning(false)
-    setPhase('idle')
-    setSecondsLeft(WORK_SECONDS)
-    clearTimer()
-  }
 
   const minutes = Math.floor(secondsLeft / 60)
   const seconds = secondsLeft % 60
@@ -135,16 +86,16 @@ export default function PomodoroTimer({ onComplete }: PomodoroTimerProps) {
 
       <div className="pomodoro-controls">
         {!running ? (
-          <button className="btn-fire" onClick={handleStart} type="button" style={{ padding: '8px 24px' }}>
+          <button className="btn-fire" onClick={onStart} type="button" style={{ padding: '8px 24px' }}>
             {phase === 'idle' ? 'Start' : 'Resume'}
           </button>
         ) : (
-          <button className="btn-ghost" onClick={handlePause} type="button" style={{ padding: '8px 24px' }}>
+          <button className="btn-ghost" onClick={onPause} type="button" style={{ padding: '8px 24px' }}>
             Pause
           </button>
         )}
         {phase !== 'idle' && (
-          <button className="btn-ghost" onClick={handleReset} type="button" style={{ padding: '8px 24px' }}>
+          <button className="btn-ghost" onClick={onReset} type="button" style={{ padding: '8px 24px' }}>
             Reset
           </button>
         )}

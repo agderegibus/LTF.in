@@ -3,8 +3,11 @@ import { getFinanzasBalance, postEntries, deleteEntry } from '../api'
 
 interface FinanzasEntry {
   id: number
-  tipo: string
-  datos: {
+  fecha?: string
+  tipo?: string
+  monto?: number
+  concepto?: string
+  datos?: {
     monto?: number
     concepto?: string
     tipo_finanza?: string
@@ -206,11 +209,11 @@ export default function FinanzasSection() {
             {items.map((entry, i) => (
               <div key={entry.id || i} className="finance-item">
                 <span style={{ color: 'var(--text-secondary)' }}>
-                  {entry.datos?.concepto || tipo}
+                  {entry.concepto || entry.datos?.concepto || tipo}
                 </span>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
                   <span style={{ color: colorMonto, fontWeight: 600, fontSize: '13px' }}>
-                    {formatDinero(Number(entry.datos?.monto) || 0, hidden)}
+                    {formatDinero(Number(entry.monto || entry.datos?.monto) || 0, hidden)}
                   </span>
                   <button
                     type="button"

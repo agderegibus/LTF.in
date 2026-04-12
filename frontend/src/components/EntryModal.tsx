@@ -1,6 +1,15 @@
 import { useEffect, useState, useCallback } from 'react'
 import type { EntryOut } from '../types'
+import type { PomodoroState } from '../hooks/usePomodoro'
 import PomodoroTimer from './PomodoroTimer'
+import { playSound } from '../sounds'
+
+interface PomodoroControls {
+  start: () => void
+  pause: () => void
+  reset: () => void
+  setSubtype: (s: string) => void
+}
 
 interface EntryModalProps {
   catId: string
@@ -9,6 +18,8 @@ interface EntryModalProps {
   entriesHoy: EntryOut[]
   onGuardar: (entries: any[]) => Promise<void>
   onCerrar: () => void
+  pomodoroState?: PomodoroState
+  pomodoroControls?: PomodoroControls
 }
 
 // ── Subform: gym_running ─────────────────────────────────────────────────────
@@ -280,32 +291,25 @@ const FOCUS_SUBTYPES = [
 function FormIntelectual({
   entriesHoy,
   onSubmit,
+  pomodoroState,
+  pomodoroControls,
 }: {
   entriesHoy: EntryOut[]
   onSubmit: (datos: any[]) => void
+  pomodoroState?: PomodoroState
+  pomodoroControls?: PomodoroControls
 }) {
-  const [subtype, setSubtype] = useState<string>('maestria')
   const [manualHours, setManualHours] = useState('')
   const [topic, setTopic] = useState('')
-  const [pomodorosCompleted, setPomodorosCompleted] = useState(0)
+
+  const subtype = pomodoroState?.subtype ?? 'maestria'
+  const pomodorosCompleted = pomodoroState?.pomodorosCompleted ?? 0
 
   const intEntries = entriesHoy.filter((e) => e.categoria === 'intelectual')
   const totalMinToday = intEntries.reduce((s, e) => {
     const d = e.datos || {}
     return s + (Number(d.horas) || 0) * 60 + (Number(d.minutos) || 0)
   }, 0)
-
-  const handlePomodoroComplete = (minutes: number) => {
-    setPomodorosCompleted((p) => p + 1)
-    // Auto-log the pomodoro
-    onSubmit([
-      {
-        categoria: 'intelectual',
-        tipo: subtype,
-        datos: { minutos: minutes, subtipo: subtype, fuente: 'pomodoro' },
-      },
-    ])
-  }
 
   const handleManualSave = () => {
     if (!manualHours) return
@@ -322,7 +326,7 @@ function FormIntelectual({
     ])
   }
 
-  const totalHoursDisplay = ((totalMinToday + pomodorosCompleted * 25) / 60).toFixed(1)
+  const totalHoursDisplay = (totalMinToday / 60).toFixed(1)
 
   return (
     <>
@@ -332,7 +336,7 @@ function FormIntelectual({
           <button
             key={st.key}
             className={`toggle-btn${subtype === st.key ? ' active' : ''}`}
-            onClick={() => setSubtype(st.key)}
+            onClick={() => pomodoroControls?.setSubtype(st.key)}
             type="button"
             style={{ fontSize: '12px', padding: '6px 4px' }}
           >
@@ -359,10 +363,19 @@ function FormIntelectual({
 
       {/* Pomodoro timer */}
       <div style={{ marginBottom: '20px' }}>
-        <PomodoroTimer onComplete={handlePomodoroComplete} />
+        {pomodoroState && pomodoroControls ? (
+          <PomodoroTimer
+            phase={pomodoroState.phase}
+            secondsLeft={pomodoroState.secondsLeft}
+            running={pomodoroState.running}
+            onStart={pomodoroControls.start}
+            onPause={pomodoroControls.pause}
+            onReset={pomodoroControls.reset}
+          />
+        ) : null}
         {pomodorosCompleted > 0 && (
           <div style={{ textAlign: 'center', marginTop: '8px', fontSize: '11px', color: 'var(--text-muted)' }}>
-            🍅 {pomodorosCompleted} pomodoro{pomodorosCompleted !== 1 ? 's' : ''} completed this session
+            {'\u{1f345}'} {pomodorosCompleted} pomodoro{pomodorosCompleted !== 1 ? 's' : ''} completed this session
           </div>
         )}
       </div>
@@ -437,6 +450,7 @@ function FormRutina({
 
   const toggle = (tipo: string) => {
     if (alreadyDone.has(tipo)) return
+    playSound('click')
     setChecked(prev => {
       const next = new Set(prev)
       if (next.has(tipo)) next.delete(tipo)
@@ -550,6 +564,8 @@ export default function EntryModal({
   entriesHoy,
   onGuardar,
   onCerrar,
+  pomodoroState,
+  pomodoroControls,
 }: EntryModalProps) {
   const entriesCat = entriesHoy.filter((e) => e.categoria === catId)
 
@@ -576,7 +592,7 @@ export default function EntryModal({
       case 'comer_bien':
         return <FormComerBien entriesHoy={entriesCat} onSubmit={handleSubmit} />
       case 'intelectual':
-        return <FormIntelectual entriesHoy={entriesCat} onSubmit={handleSubmit} />
+        return <FormIntelectual entriesHoy={entriesCat} onSubmit={handleSubmit} pomodoroState={pomodoroState} pomodoroControls={pomodoroControls} />
       case 'rutina':
         return <FormRutina entriesHoy={entriesCat} onSubmit={handleSubmit} />
       case 'madrugar':
