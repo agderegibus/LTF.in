@@ -555,6 +555,50 @@ function FormMadrugar({ onSubmit }: { onSubmit: (datos: any[]) => void }) {
   )
 }
 
+// ── Subform: x_mode ─────────────────────────────────────────────────────────
+
+function FormXMode({
+  entriesHoy,
+  onSubmit,
+}: {
+  entriesHoy: EntryOut[]
+  onSubmit: (datos: any[]) => void
+}) {
+  const alreadyDone = entriesHoy.some(
+    e => e.categoria === 'x_mode' && e.datos?.cumplido
+  )
+
+  const handleLog = () => {
+    if (alreadyDone) return
+    playSound('click')
+    onSubmit([{ categoria: 'x_mode', tipo: 'check', datos: { cumplido: true } }])
+  }
+
+  return (
+    <>
+      <div style={{
+        textAlign: 'center', padding: '20px 0',
+      }}>
+        {alreadyDone ? (
+          <>
+            <div style={{ fontSize: '48px', marginBottom: '12px' }}>✓</div>
+            <div style={{ fontSize: '14px', color: 'var(--fire-mid)' }}>Logged for today. Stay strong.</div>
+          </>
+        ) : (
+          <>
+            <div style={{ fontSize: '14px', color: 'var(--text-muted)', marginBottom: '16px' }}>
+              Did you maintain discipline today?
+            </div>
+            <button className="btn-fire" onClick={handleLog} type="button" style={{ padding: '12px 40px', fontSize: '16px' }}>
+              Yes — Lock In
+            </button>
+          </>
+        )}
+      </div>
+    </>
+  )
+}
+
 // ── EntryModal principal ─────────────────────────────────────────────────────
 
 export default function EntryModal({
@@ -597,6 +641,8 @@ export default function EntryModal({
         return <FormRutina entriesHoy={entriesCat} onSubmit={handleSubmit} />
       case 'madrugar':
         return <FormMadrugar onSubmit={handleSubmit} />
+      case 'x_mode':
+        return <FormXMode entriesHoy={entriesCat} onSubmit={handleSubmit} />
       default:
         return <p style={{ color: 'var(--text-muted)', fontSize: '13px' }}>No form for this category.</p>
     }

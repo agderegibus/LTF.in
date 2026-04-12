@@ -32,6 +32,7 @@ export default function SettingsModal({ onClose }: SettingsModalProps) {
   const [focusHoursGoal, setFocusHoursGoal] = useState('4')
   const [pesos, setPesos]                 = useState<number[]>([25, 20, 15, 10, 30])
   const [xModeEnabled, setXModeEnabled]   = useState(false)
+  const [xModePeso, setXModePeso]         = useState('0')
   const [saving, setSaving]               = useState(false)
   const [loaded, setLoaded]               = useState(false)
   const [error, setError]                 = useState<string | null>(null)
@@ -41,6 +42,7 @@ export default function SettingsModal({ onClose }: SettingsModalProps) {
       setWakeUpGoal(cfg.meta_hora_madrugar || '07:00')
       setFocusHoursGoal(cfg.meta_horas_intelectual || '4')
       setXModeEnabled(String(cfg.x_mode_enabled) === 'true')
+      setXModePeso(String(cfg.peso_x_mode || '0'))
       const defaults: Record<string, number> = { gym_running: 25, comer_bien: 20, madrugar: 15, rutina: 10, intelectual: 30 }
       setPesos(CATEGORIAS_CONFIG.map((c) => Number(cfg[c.key] ?? defaults[c.id] ?? 20)))
       setLoaded(true)
@@ -84,6 +86,7 @@ export default function SettingsModal({ onClose }: SettingsModalProps) {
         { key: 'meta_hora_madrugar',    value: wakeUpGoal },
         { key: 'meta_horas_intelectual', value: focusHoursGoal },
         { key: 'x_mode_enabled',         value: String(xModeEnabled) },
+        { key: 'peso_x_mode',            value: xModePeso },
         ...CATEGORIAS_CONFIG.map((c, i) => ({ key: c.key, value: String(pesos[i]) })),
       ]
       await putConfig(payload)
@@ -216,6 +219,24 @@ export default function SettingsModal({ onClose }: SettingsModalProps) {
                   }} />
                 </button>
               </div>
+              {xModeEnabled && (
+                <div className="settings-row" style={{ marginTop: '12px' }}>
+                  <label>✖ X Mode weight (pts)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="30"
+                    value={xModePeso}
+                    onChange={e => setXModePeso(e.target.value)}
+                  />
+                </div>
+              )}
+              {xModeEnabled && (
+                <p style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '8px' }}>
+                  Points added to your daily score when logged. Set to 0 for streak-only tracking.
+                  {Number(xModePeso) > 0 && ` Total max score: ${totalPesos + Number(xModePeso)}`}
+                </p>
+              )}
             </div>
 
             {/* Section 4: Routine Items (read-only) */}

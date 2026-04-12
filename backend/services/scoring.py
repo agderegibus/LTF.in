@@ -99,6 +99,15 @@ def calcular_score_diario(entries_por_cat: dict[str, list[dict]], config: dict) 
         pesos["intelectual"],
     )
 
+    # X Mode (optional — only scores if enabled and has weight)
+    x_mode = str(config.get("x_mode_enabled", "false")).lower() == "true"
+    x_peso = config.get("peso_x_mode", 0)
+    if x_mode and x_peso > 0:
+        x_entries = entries_por_cat.get("x_mode", [])
+        x_done = any(e.get("datos", {}).get("cumplido", False) for e in x_entries)
+        scores["x_mode"] = x_peso if x_done else 0
+        pesos["x_mode"] = x_peso
+
     return {
         "scores_por_categoria": scores,
         "score_total": sum(scores.values()),

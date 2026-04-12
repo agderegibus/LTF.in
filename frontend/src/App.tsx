@@ -259,6 +259,31 @@ function AppInner() {
             />
           )
         })}
+        {/* X Mode card (only if enabled) */}
+        {statsHoy.config?.x_mode_enabled === 'true' && (() => {
+          const xScore = statsHoy.scores_por_categoria['x_mode'] ?? 0
+          const xPeso = statsHoy.config?.peso_x_mode ? Number(statsHoy.config.peso_x_mode) : 0
+          const xEntries = statsHoy.entries_hoy.filter(e => e.categoria === 'x_mode')
+          const xStreak = statsHoy.streaks['x_mode'] ?? { actual: 0, max: 0 }
+          const xDone = xEntries.some(e => e.datos?.cumplido)
+          return (
+            <CategoryCard
+              key="x_mode"
+              catId="x_mode"
+              nombre="X"
+              emoji="✖"
+              datoLabel={xDone ? '✓' : '—'}
+              score={xScore}
+              peso={xPeso || 1}
+              racha={xStreak.actual}
+              maxRacha={xStreak.max}
+              entries={xEntries}
+              config={statsHoy.config}
+              onClick={() => setModalCat('x_mode')}
+              animationIndex={5}
+            />
+          )
+        })()}
       </div>
 
       <EntriesTable
@@ -287,24 +312,25 @@ function AppInner() {
       {/* Entry modal */}
       {modalCat && (() => {
         const cat = CATEGORIAS.find((c) => c.id === modalCat)
-        if (!cat) return null
+        const isXMode = modalCat === 'x_mode'
+        if (!cat && !isXMode) return null
         return (
           <EntryModal
-            catId={cat.id}
-            catNombre={cat.nombre}
-            catEmoji={cat.emoji}
+            catId={isXMode ? 'x_mode' : cat!.id}
+            catNombre={isXMode ? 'X' : cat!.nombre}
+            catEmoji={isXMode ? '✖' : cat!.emoji}
             entriesHoy={statsHoy.entries_hoy}
             onGuardar={async (entries) => {
               await postEntries(entries)
               setModalCat(null)
-              const peso = statsHoy.config?.[`peso_${cat.id}`] ?? cat.peso
+              const peso = isXMode ? Number(statsHoy.config?.peso_x_mode || 0) : (statsHoy.config?.[`peso_${cat!.id}`] ?? cat!.peso)
               playSound('log')
               addToast('Logged!', peso)
               await cargar()
             }}
             onCerrar={() => setModalCat(null)}
-            pomodoroState={cat.id === 'intelectual' ? pomodoro.state : undefined}
-            pomodoroControls={cat.id === 'intelectual' ? { start: pomodoro.start, pause: pomodoro.pause, reset: pomodoro.reset, setSubtype: pomodoro.setSubtype } : undefined}
+            pomodoroState={!isXMode && cat?.id === 'intelectual' ? pomodoro.state : undefined}
+            pomodoroControls={!isXMode && cat?.id === 'intelectual' ? { start: pomodoro.start, pause: pomodoro.pause, reset: pomodoro.reset, setSubtype: pomodoro.setSubtype } : undefined}
           />
         )
       })()}
