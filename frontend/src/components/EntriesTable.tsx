@@ -38,9 +38,11 @@ function formatDetalle(categoria: string, tipo: string, datos: Record<string, an
       return hora ? `Woke up at ${String(hora).slice(0, 5)}` : 'Madrugar ✓'
     }
     case 'rutina': {
-      if (tipo === 'no_bedrotting') return 'No bedrotting ✓'
-      if (tipo === 'hacer_cama')    return 'Made bed ✓'
-      return tipo
+      const rutinaLabels: Record<string, string> = {
+        no_bedrotting: 'No bedrotting', hacer_cama: 'Made bed',
+        orden: 'Tidy up', higiene: 'Hygiene', no_doomscroll: 'No doomscrolling',
+      }
+      return `${rutinaLabels[tipo] || tipo} ✓`
     }
     case 'intelectual': {
       const tipo_label = tipo.charAt(0).toUpperCase() + tipo.slice(1)
@@ -51,9 +53,15 @@ function formatDetalle(categoria: string, tipo: string, datos: Record<string, an
       return [tipo_label, tiempo, tema].filter(Boolean).join(' · ')
     }
     case 'finanzas': {
-      const monto = datos.monto   ? `$${Number(datos.monto).toLocaleString('es-AR')}` : ''
-      const desc  = datos.descripcion || datos.categoria_gasto || ''
-      return [monto, desc].filter(Boolean).join(' · ')
+      const monto = datos.monto ? `$${Number(datos.monto).toLocaleString('es-AR')}` : ''
+      const concepto = datos.concepto || datos.descripcion || ''
+      const tipoLabels: Record<string, string> = {
+        ingreso: 'Income', income: 'Income',
+        gasto_fijo: 'Fixed', fixed: 'Fixed',
+        gasto_variable: 'Variable', variable: 'Variable',
+      }
+      const tipoLabel = tipoLabels[datos.tipo_finanza || tipo] || tipo
+      return [tipoLabel, monto, concepto].filter(Boolean).join(' · ')
     }
     default:
       return datos.descripcion || datos.texto || tipo
@@ -70,7 +78,7 @@ interface Props {
 // ── Componente ───────────────────────────────────────────────────────────────
 
 export default function EntriesTable({ entries, onDelete }: Props) {
-  const [abierto, setAbierto]         = useState(true)
+  const [abierto, setAbierto]         = useState(false)
   const [eliminando, setEliminando]   = useState<number | null>(null)
   const [destacado, setDestacado]     = useState<number | null>(null)
 
