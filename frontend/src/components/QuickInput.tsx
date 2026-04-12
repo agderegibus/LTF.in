@@ -49,7 +49,7 @@ export default function QuickInput({ onSubmit }: QuickInputProps) {
           type="text"
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
-          placeholder="gym 45min · dormi 7h · estudié 2h posgrado..."
+          placeholder="gym 45min · slept 7h · studied 2h masters..."
           style={styles.input}
           disabled={enviando}
           autoComplete="off"

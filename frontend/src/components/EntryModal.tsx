@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from 'react'
 import type { EntryOut } from '../types'
+import PomodoroTimer from './PomodoroTimer'
 
 interface EntryModalProps {
   catId: string
@@ -45,7 +46,7 @@ function FormGymRunning({ onSubmit }: { onSubmit: (datos: any[]) => void }) {
             onClick={() => setTipo(t)}
             type="button"
           >
-            {t === 'corri' ? 'Corrí' : t === 'gym' ? 'Gym' : 'Otro'}
+            {t === 'corri' ? 'Run' : t === 'gym' ? 'Gym' : 'Other'}
           </button>
         ))}
       </div>
@@ -53,7 +54,7 @@ function FormGymRunning({ onSubmit }: { onSubmit: (datos: any[]) => void }) {
       {tipo === 'corri' && (
         <div className="modal-row">
           <div className="modal-field">
-            <label>Kilómetros</label>
+            <label>Kilometers</label>
             <input
               className="modal-input"
               type="number"
@@ -65,7 +66,7 @@ function FormGymRunning({ onSubmit }: { onSubmit: (datos: any[]) => void }) {
             />
           </div>
           <div className="modal-field">
-            <label>Tiempo (min)</label>
+            <label>Time (min)</label>
             <input
               className="modal-input"
               type="number"
@@ -81,7 +82,7 @@ function FormGymRunning({ onSubmit }: { onSubmit: (datos: any[]) => void }) {
       {tipo === 'gym' && (
         <div className="modal-row">
           <div className="modal-field">
-            <label>Duración (min)</label>
+            <label>Duration (min)</label>
             <input
               className="modal-input"
               type="number"
@@ -92,11 +93,11 @@ function FormGymRunning({ onSubmit }: { onSubmit: (datos: any[]) => void }) {
             />
           </div>
           <div className="modal-field">
-            <label>Tipo de entrenamiento</label>
+            <label>Workout type</label>
             <input
               className="modal-input"
               type="text"
-              placeholder="pecho y biceps"
+              placeholder="chest & biceps"
               value={tipoGym}
               onChange={(e) => setTipoGym(e.target.value)}
             />
@@ -107,17 +108,17 @@ function FormGymRunning({ onSubmit }: { onSubmit: (datos: any[]) => void }) {
       {tipo === 'otro' && (
         <div className="modal-row">
           <div className="modal-field">
-            <label>Descripción</label>
+            <label>Description</label>
             <input
               className="modal-input"
               type="text"
-              placeholder="qué hiciste"
+              placeholder="what did you do"
               value={descripcion}
               onChange={(e) => setDescripcion(e.target.value)}
             />
           </div>
           <div className="modal-field">
-            <label>Duración (min)</label>
+            <label>Duration (min)</label>
             <input
               className="modal-input"
               type="number"
@@ -131,18 +132,18 @@ function FormGymRunning({ onSubmit }: { onSubmit: (datos: any[]) => void }) {
       )}
 
       <button className="btn-fire" onClick={handleGuardar} type="button">
-        Guardar
+        Save
       </button>
     </>
   )
 }
 
-// ── Subform: comer_bien (3 comidas fijas) ────────────────────────────────────
+// ── Subform: comer_bien (3 meals) ────────────────────────────────────────────
 
 const COMIDAS = [
-  { key: 'almuerzo', label: 'Almuerzo', emoji: '🍽️' },
-  { key: 'merienda', label: 'Merienda', emoji: '☕' },
-  { key: 'cena', label: 'Cena', emoji: '🌙' },
+  { key: 'almuerzo', label: 'Lunch', emoji: '🍽️' },
+  { key: 'merienda', label: 'Snack', emoji: '☕' },
+  { key: 'cena', label: 'Dinner', emoji: '🌙' },
 ] as const
 
 type ComidaState = { descripcion: string; tipo: 'healthy' | 'cheat' | null }
@@ -156,7 +157,6 @@ function FormComerBien({
 }) {
   const comidasHoy = entriesHoy.filter((e) => e.categoria === 'comer_bien')
 
-  // Inicializar con lo ya registrado
   const getExisting = (key: string) => {
     const existing = comidasHoy.find((e) => e.datos?.comida === key || e.tipo === key)
     if (existing) return {
@@ -180,7 +180,6 @@ function FormComerBien({
     const entries: any[] = []
     for (const c of COMIDAS) {
       const state = comidas[c.key]
-      // Solo enviar si tiene tipo seleccionado y no está ya registrado
       const yaExiste = comidasHoy.some(e => e.datos?.comida === c.key || e.tipo === c.key)
       if (state.tipo && !yaExiste) {
         entries.push({
@@ -230,7 +229,7 @@ function FormComerBien({
                 <input
                   className="modal-input"
                   type="text"
-                  placeholder={`¿qué ${c.key === 'merienda' ? 'merendaste' : c.key === 'almuerzo' ? 'almorzaste' : 'cenaste'}?`}
+                  placeholder={`What did you have for ${c.label.toLowerCase()}?`}
                   value={state.descripcion}
                   onChange={e => updateComida(c.key, { descripcion: e.target.value })}
                   style={{ marginBottom: '8px', fontSize: '13px' }}
@@ -263,225 +262,149 @@ function FormComerBien({
       })}
 
       <button className="btn-fire" onClick={handleGuardar} type="button" style={{ marginTop: 'var(--gap-sm)' }}>
-        Guardar
+        Save
       </button>
     </>
   )
 }
 
-// ── Subform: finanzas ────────────────────────────────────────────────────────
+// ── Subform: intelectual (with pomodoro) ────────────────────────────────────
 
-function FormFinanzas({
+const FOCUS_SUBTYPES = [
+  { key: 'maestria', label: 'Study', emoji: '📚' },
+  { key: 'programar', label: 'Code', emoji: '💻' },
+  { key: 'aprender', label: 'Learn', emoji: '🧠' },
+  { key: 'leer', label: 'Read', emoji: '📖' },
+] as const
+
+function FormIntelectual({
   entriesHoy,
   onSubmit,
 }: {
   entriesHoy: EntryOut[]
   onSubmit: (datos: any[]) => void
 }) {
-  const [monto, setMonto] = useState('')
-  const [concepto, setConcepto] = useState('')
+  const [subtype, setSubtype] = useState<string>('maestria')
+  const [manualHours, setManualHours] = useState('')
+  const [topic, setTopic] = useState('')
+  const [pomodorosCompleted, setPomodorosCompleted] = useState(0)
 
-  const gastosHoy = entriesHoy.filter((e) => e.categoria === 'finanzas')
-  const totalHoy = gastosHoy.reduce((s, e) => s + (Number(e.datos?.monto) || 0), 0)
+  const intEntries = entriesHoy.filter((e) => e.categoria === 'intelectual')
+  const totalMinToday = intEntries.reduce((s, e) => {
+    const d = e.datos || {}
+    return s + (Number(d.horas) || 0) * 60 + (Number(d.minutos) || 0)
+  }, 0)
 
-  const handleGuardar = () => {
-    if (!monto) return
-    onSubmit([{
-      categoria: 'finanzas',
-      tipo: 'gasto',
-      datos: { monto: parseFloat(monto), concepto: concepto.trim() },
-    }])
-  }
-
-  return (
-    <>
-      {gastosHoy.length > 0 && (
-        <div className="entry-list">
-          <p style={{ fontSize: '10px', color: 'var(--text-muted)', marginBottom: '6px', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
-            Gastos de hoy — total: <span style={{ color: 'var(--fire-mid)' }}>${totalHoy.toLocaleString('es-AR')}</span>
-          </p>
-          {gastosHoy.map((e, i) => (
-            <div key={i} className="entry-list-item">
-              <span>{e.datos?.concepto ?? e.tipo ?? 'gasto'}</span>
-              <span className="monto">${Number(e.datos?.monto || 0).toLocaleString('es-AR')}</span>
-            </div>
-          ))}
-        </div>
-      )}
-
-      <div className="modal-row">
-        <div className="modal-field">
-          <label>Monto ($)</label>
-          <input
-            className="modal-input"
-            type="number"
-            min="0"
-            step="1"
-            placeholder="0"
-            value={monto}
-            onChange={(e) => setMonto(e.target.value)}
-          />
-        </div>
-        <div className="modal-field">
-          <label>Concepto</label>
-          <input
-            className="modal-input"
-            type="text"
-            placeholder="café, transporte..."
-            value={concepto}
-            onChange={(e) => setConcepto(e.target.value)}
-          />
-        </div>
-      </div>
-
-      <button className="btn-fire" onClick={handleGuardar} type="button">
-        Guardar
-      </button>
-    </>
-  )
-}
-
-// ── Subform: maestria ────────────────────────────────────────────────────────
-
-function FormMaestria({ onSubmit }: { onSubmit: (datos: any[]) => void }) {
-  const [horas, setHoras] = useState('')
-  const [tema, setTema] = useState('')
-
-  const handleGuardar = () => {
-    if (!horas) return
-    onSubmit([{
-      categoria: 'maestria',
-      tipo: 'estudio',
-      datos: { horas: parseFloat(horas), ...(tema && { tema }) },
-    }])
-  }
-
-  return (
-    <>
-      <div className="modal-row">
-        <div className="modal-field">
-          <label>Horas</label>
-          <input
-            className="modal-input"
-            type="number"
-            min="0"
-            step="0.5"
-            placeholder="1.0"
-            value={horas}
-            onChange={(e) => setHoras(e.target.value)}
-          />
-        </div>
-        <div className="modal-field">
-          <label>Tema (opcional)</label>
-          <input
-            className="modal-input"
-            type="text"
-            placeholder="estadística, finanzas..."
-            value={tema}
-            onChange={(e) => setTema(e.target.value)}
-          />
-        </div>
-      </div>
-      <button className="btn-fire" onClick={handleGuardar} type="button">
-        Guardar
-      </button>
-    </>
-  )
-}
-
-// ── Subform: programar ───────────────────────────────────────────────────────
-
-function FormProgramar({ onSubmit }: { onSubmit: (datos: any[]) => void }) {
-  const [horas, setHoras] = useState('')
-  const [proyecto, setProyecto] = useState('')
-
-  const handleGuardar = () => {
-    if (!horas) return
-    onSubmit([{
-      categoria: 'programar',
-      tipo: 'sesion',
-      datos: { horas: parseFloat(horas), ...(proyecto && { proyecto }) },
-    }])
-  }
-
-  return (
-    <>
-      <div className="modal-row">
-        <div className="modal-field">
-          <label>Horas</label>
-          <input
-            className="modal-input"
-            type="number"
-            min="0"
-            step="0.5"
-            placeholder="1.0"
-            value={horas}
-            onChange={(e) => setHoras(e.target.value)}
-          />
-        </div>
-        <div className="modal-field">
-          <label>Proyecto (opcional)</label>
-          <input
-            className="modal-input"
-            type="text"
-            placeholder="tracker, conciliador..."
-            value={proyecto}
-            onChange={(e) => setProyecto(e.target.value)}
-          />
-        </div>
-      </div>
-      <button className="btn-fire" onClick={handleGuardar} type="button">
-        Guardar
-      </button>
-    </>
-  )
-}
-
-// ── Subform: aprender ────────────────────────────────────────────────────────
-
-function FormAprender({ onSubmit }: { onSubmit: (datos: any[]) => void }) {
-  const [duracion, setDuracion] = useState('')
-  const [tema, setTema] = useState('')
-
-  const handleGuardar = () => {
-    if (!duracion && !tema) return
-    onSubmit([{
-      categoria: 'aprender',
-      tipo: 'sesion',
-      datos: {
-        ...(duracion && { minutos: parseInt(duracion) }),
-        ...(tema && { tema }),
+  const handlePomodoroComplete = (minutes: number) => {
+    setPomodorosCompleted((p) => p + 1)
+    // Auto-log the pomodoro
+    onSubmit([
+      {
+        categoria: 'intelectual',
+        tipo: subtype,
+        datos: { minutos: minutes, subtipo: subtype, fuente: 'pomodoro' },
       },
-    }])
+    ])
   }
+
+  const handleManualSave = () => {
+    if (!manualHours) return
+    onSubmit([
+      {
+        categoria: 'intelectual',
+        tipo: subtype,
+        datos: {
+          horas: parseFloat(manualHours),
+          subtipo: subtype,
+          ...(topic && { tema: topic }),
+        },
+      },
+    ])
+  }
+
+  const totalHoursDisplay = ((totalMinToday + pomodorosCompleted * 25) / 60).toFixed(1)
 
   return (
     <>
+      {/* Sub-type selector */}
+      <div className="toggle-group">
+        {FOCUS_SUBTYPES.map((st) => (
+          <button
+            key={st.key}
+            className={`toggle-btn${subtype === st.key ? ' active' : ''}`}
+            onClick={() => setSubtype(st.key)}
+            type="button"
+            style={{ fontSize: '12px', padding: '6px 4px' }}
+          >
+            {st.emoji} {st.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Today's total */}
+      <div style={{
+        textAlign: 'center',
+        marginBottom: '16px',
+        padding: '8px',
+        background: 'var(--bg-base)',
+        borderRadius: 'var(--radius-sm)',
+      }}>
+        <span style={{ fontSize: '10px', color: 'var(--text-muted)', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+          Total focused today
+        </span>
+        <div style={{ fontSize: '20px', fontWeight: 300, color: '#ff8c42', marginTop: '4px' }}>
+          {totalHoursDisplay}h
+        </div>
+      </div>
+
+      {/* Pomodoro timer */}
+      <div style={{ marginBottom: '20px' }}>
+        <PomodoroTimer onComplete={handlePomodoroComplete} />
+        {pomodorosCompleted > 0 && (
+          <div style={{ textAlign: 'center', marginTop: '8px', fontSize: '11px', color: 'var(--text-muted)' }}>
+            🍅 {pomodorosCompleted} pomodoro{pomodorosCompleted !== 1 ? 's' : ''} completed this session
+          </div>
+        )}
+      </div>
+
+      {/* Manual entry divider */}
+      <div style={{
+        display: 'flex', alignItems: 'center', gap: '8px', margin: '16px 0',
+      }}>
+        <div style={{ flex: 1, height: '1px', background: 'var(--border)' }} />
+        <span style={{ fontSize: '10px', color: 'var(--text-muted)', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
+          or log manually
+        </span>
+        <div style={{ flex: 1, height: '1px', background: 'var(--border)' }} />
+      </div>
+
+      {/* Manual entry */}
       <div className="modal-row">
         <div className="modal-field">
-          <label>Duración (min)</label>
+          <label>Hours</label>
           <input
             className="modal-input"
             type="number"
             min="0"
-            placeholder="30"
-            value={duracion}
-            onChange={(e) => setDuracion(e.target.value)}
+            step="0.5"
+            placeholder="1.0"
+            value={manualHours}
+            onChange={(e) => setManualHours(e.target.value)}
           />
         </div>
         <div className="modal-field">
-          <label>Tema</label>
+          <label>Topic (optional)</label>
           <input
             className="modal-input"
             type="text"
-            placeholder="lo que aprendiste"
-            value={tema}
-            onChange={(e) => setTema(e.target.value)}
+            placeholder="what you worked on..."
+            value={topic}
+            onChange={(e) => setTopic(e.target.value)}
           />
         </div>
       </div>
-      <button className="btn-fire" onClick={handleGuardar} type="button">
-        Guardar
+      <button className="btn-fire" onClick={handleManualSave} type="button">
+        Save
       </button>
     </>
   )
@@ -527,10 +450,10 @@ function FormRutina({
           {noBedrot && <span style={{ fontSize: '12px', color: '#fff' }}>✓</span>}
         </div>
         <span style={{ fontSize: '14px', color: 'var(--text-secondary)' }}>
-          No bedrotteé (me levanté productivo)
+          No bedrotting (got up productive)
           {yaNoBedroteado && (
             <span style={{ color: 'var(--fire-mid)', marginLeft: '8px', fontSize: '11px' }}>
-              ✓ ya registrado
+              ✓ already logged
             </span>
           )}
         </span>
@@ -544,10 +467,10 @@ function FormRutina({
           {hizoCama && <span style={{ fontSize: '12px', color: '#fff' }}>✓</span>}
         </div>
         <span style={{ fontSize: '14px', color: 'var(--text-secondary)' }}>
-          Hice la cama
+          Made the bed
           {yaHizoCama && (
             <span style={{ color: 'var(--fire-mid)', marginLeft: '8px', fontSize: '11px' }}>
-              ✓ ya registrado
+              ✓ already logged
             </span>
           )}
         </span>
@@ -555,7 +478,7 @@ function FormRutina({
 
       <div style={{ marginTop: 'var(--gap-md)' }}>
         <button className="btn-fire" onClick={handleGuardar} type="button">
-          Guardar
+          Save
         </button>
       </div>
     </>
@@ -579,7 +502,7 @@ function FormMadrugar({ onSubmit }: { onSubmit: (datos: any[]) => void }) {
   return (
     <>
       <div className="modal-field">
-        <label>Hora de despertar</label>
+        <label>Wake up time</label>
         <input
           className="modal-input"
           type="time"
@@ -588,7 +511,7 @@ function FormMadrugar({ onSubmit }: { onSubmit: (datos: any[]) => void }) {
         />
       </div>
       <button className="btn-fire" onClick={handleGuardar} type="button">
-        Guardar
+        Save
       </button>
     </>
   )
@@ -606,7 +529,6 @@ export default function EntryModal({
 }: EntryModalProps) {
   const entriesCat = entriesHoy.filter((e) => e.categoria === catId)
 
-  // Cerrar con Escape
   const handleKey = useCallback(
     (e: KeyboardEvent) => {
       if (e.key === 'Escape') onCerrar()
@@ -629,20 +551,14 @@ export default function EntryModal({
         return <FormGymRunning onSubmit={handleSubmit} />
       case 'comer_bien':
         return <FormComerBien entriesHoy={entriesCat} onSubmit={handleSubmit} />
-      case 'finanzas':
-        return <FormFinanzas entriesHoy={entriesCat} onSubmit={handleSubmit} />
-      case 'maestria':
-        return <FormMaestria onSubmit={handleSubmit} />
-      case 'programar':
-        return <FormProgramar onSubmit={handleSubmit} />
-      case 'aprender':
-        return <FormAprender onSubmit={handleSubmit} />
+      case 'intelectual':
+        return <FormIntelectual entriesHoy={entriesCat} onSubmit={handleSubmit} />
       case 'rutina':
         return <FormRutina entriesHoy={entriesCat} onSubmit={handleSubmit} />
       case 'madrugar':
         return <FormMadrugar onSubmit={handleSubmit} />
       default:
-        return <p style={{ color: 'var(--text-muted)', fontSize: '13px' }}>Sin formulario para esta categoría.</p>
+        return <p style={{ color: 'var(--text-muted)', fontSize: '13px' }}>No form for this category.</p>
     }
   }
 
@@ -660,10 +576,10 @@ export default function EntryModal({
           <h2>{catNombre}</h2>
         </div>
 
-        {/* Formulario específico */}
+        {/* Form */}
         {renderForm()}
 
-        {/* Cancelar */}
+        {/* Cancel */}
         <div style={{ textAlign: 'center', marginTop: 'var(--gap-md)' }}>
           <button
             onClick={onCerrar}
@@ -678,7 +594,7 @@ export default function EntryModal({
               letterSpacing: '0.05em',
             }}
           >
-            Cancelar
+            Cancel
           </button>
         </div>
       </div>

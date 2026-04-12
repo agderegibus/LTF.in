@@ -7,8 +7,10 @@ import QuickInput from './components/QuickInput'
 import CategoryCard from './components/CategoryCard'
 import WeekHeatmap from './components/WeekHeatmap'
 import EntryModal from './components/EntryModal'
+import SettingsModal from './components/SettingsModal'
+import FinanzasSection from './components/FinanzasSection'
 
-// ── Definición de categorías ────────────────────────────────────────────────
+// ── Category definitions (5 scoring categories) ─────────────────────────────
 
 interface CatDef {
   id: string
@@ -18,17 +20,14 @@ interface CatDef {
 }
 
 const CATEGORIAS: CatDef[] = [
-  { id: 'gym_running',    nombre: 'Gym & Running',   emoji: '🏋️',  peso: 15 },
-  { id: 'finanzas',       nombre: 'Finanzas',         emoji: '💰',  peso: 5  },
-  { id: 'maestria',       nombre: 'Maestría',         emoji: '📚',  peso: 15 },
-  { id: 'comer_bien',     nombre: 'Comer bien',       emoji: '🥗',  peso: 15 },
-  { id: 'programar',      nombre: 'Programar',        emoji: '💻',  peso: 15 },
-  { id: 'aprender',       nombre: 'Aprender',         emoji: '🧠',  peso: 10 },
-  { id: 'rutina',         nombre: 'Rutina',            emoji: '🛏️',  peso: 10 },
-  { id: 'madrugar',       nombre: 'Madrugar',         emoji: '⏰',  peso: 15 },
+  { id: 'gym_running',  nombre: 'Gym & Running', emoji: '🏋️',  peso: 20 },
+  { id: 'comer_bien',   nombre: 'Eat Well',      emoji: '🥗',  peso: 20 },
+  { id: 'madrugar',     nombre: 'Wake Up Early',  emoji: '⏰',  peso: 20 },
+  { id: 'rutina',       nombre: 'Routine',        emoji: '🛏️',  peso: 15 },
+  { id: 'intelectual',  nombre: 'Focus Time',     emoji: '🧠',  peso: 25 },
 ]
 
-// ── Helper: label por categoría ─────────────────────────────────────────────
+// ── Helper: label per category ──────────────────────────────────────────────
 
 function getDatoLabel(
   catId: string,
@@ -40,24 +39,11 @@ function getDatoLabel(
 
   switch (catId) {
     case 'gym_running': {
-      // Buscar minutos, km, o tipo de actividad
       const minutos = mias.reduce((s, e) => s + (Number(e.datos?.minutos) || 0), 0)
       const km = mias.reduce((s, e) => s + (Number(e.datos?.km) || 0), 0)
       if (km > 0) return `${km.toFixed(1)} km`
       if (minutos > 0) return `${minutos} min`
       return `${mias.length} act.`
-    }
-    case 'finanzas': {
-      const e = mias[mias.length - 1]
-      const tipo = e.tipo ?? e.datos?.tipo ?? 'registrado'
-      return tipo
-    }
-    case 'maestria': {
-      const horas = mias.reduce((s, e) => s + (Number(e.datos?.horas) || 0), 0)
-      const minutos = mias.reduce((s, e) => s + (Number(e.datos?.minutos) || 0), 0)
-      const total = horas + minutos / 60
-      if (total > 0) return `${total.toFixed(1)}h`
-      return `${mias.length} sesión`
     }
     case 'comer_bien': {
       const sanas = mias.filter(e => e.datos?.sana !== false).length
@@ -65,17 +51,12 @@ function getDatoLabel(
       if (total === 0) return '—'
       return `${sanas}/${total} 🥗`
     }
-    case 'programar': {
+    case 'intelectual': {
       const horas = mias.reduce((s, e) => s + (Number(e.datos?.horas) || 0), 0)
       const minutos = mias.reduce((s, e) => s + (Number(e.datos?.minutos) || 0), 0)
       const total = horas + minutos / 60
       if (total > 0) return `${total.toFixed(1)}h`
-      return `${mias.length} sesión`
-    }
-    case 'aprender': {
-      const temas = mias.map((e) => e.datos?.tema).filter(Boolean)
-      if (temas.length > 0) return String(temas[0]).slice(0, 12)
-      return `${mias.length} entrada`
+      return `${mias.length} session`
     }
     case 'rutina': {
       const noBedrot = mias.some((e) => e.tipo === 'no_bedrotting')
@@ -88,10 +69,10 @@ function getDatoLabel(
       const e = mias[0]
       const hora = e.datos?.hora_despertar ?? e.datos?.hora ?? ''
       if (hora) return String(hora).slice(0, 5)
-      return 'madrugó'
+      return 'woke up'
     }
     default:
-      return `${mias.length} entrada`
+      return `${mias.length} entry`
   }
 }
 
@@ -103,6 +84,7 @@ export default function App() {
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [modalCat, setModalCat] = useState<string | null>(null)
+  const [showSettings, setShowSettings] = useState(false)
 
   const cargar = useCallback(async () => {
     try {
@@ -111,7 +93,7 @@ export default function App() {
       setStatsHoy(hoy)
       setStatsSemana(semana)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Error al cargar datos')
+      setError(e instanceof Error ? e.message : 'Failed to load data')
     } finally {
       setCargando(false)
     }
@@ -119,13 +101,12 @@ export default function App() {
 
   useEffect(() => {
     cargar()
-    // Refrescar cada 5 minutos
+    // Refresh every 5 minutes
     const intervalo = setInterval(cargar, 5 * 60 * 1000)
     return () => clearInterval(intervalo)
   }, [cargar])
 
   const handleQuickInput = async (texto: string) => {
-    // Crear entrada genérica con texto libre — el backend la parsea
     await postEntries([
       {
         categoria: 'general',
@@ -143,7 +124,7 @@ export default function App() {
     return (
       <div className="loading-screen">
         <div className="loading-flame">🔥</div>
-        <span className="loading-text">cargando...</span>
+        <span className="loading-text">loading...</span>
       </div>
     )
   }
@@ -152,8 +133,8 @@ export default function App() {
   if (error || !statsHoy || !statsSemana) {
     return (
       <div className="loading-screen">
-        <span style={{ fontSize: '32px' }}>⚠️</span>
-        <span className="loading-text">{error ?? 'sin datos'}</span>
+        <span style={{ fontSize: '32px' }}>&#9888;&#65039;</span>
+        <span className="loading-text">{error ?? 'no data'}</span>
         <button
           onClick={cargar}
           style={{
@@ -169,13 +150,13 @@ export default function App() {
             textTransform: 'uppercase',
           }}
         >
-          reintentar
+          retry
         </button>
       </div>
     )
   }
 
-  // ── Racha global ───────────────────────────────────────────────────────────
+  // ── Global streak ─────────────────────────────────────────────────────────
   const rachaGlobal = Object.values(statsHoy.streaks).reduce(
     (max, s) => Math.max(max, s.actual),
     0
@@ -184,13 +165,13 @@ export default function App() {
   // ── Render ─────────────────────────────────────────────────────────────────
   return (
     <div className="app fade-in">
-      <TopBar racha={rachaGlobal} />
+      <TopBar racha={rachaGlobal} onSettingsClick={() => setShowSettings(true)} />
 
       <ScoreBanner stats={statsHoy} week={statsSemana} />
 
       <QuickInput onSubmit={handleQuickInput} />
 
-      {/* Grid de categorías */}
+      {/* Category cards grid */}
       <div className="cards-grid section">
         {CATEGORIAS.map((cat) => {
           const score = statsHoy.scores_por_categoria[cat.id] ?? 0
@@ -223,7 +204,13 @@ export default function App() {
         nivel={statsSemana.nivel}
       />
 
-      {/* Modal de entrada manual */}
+      {/* Finances section (separate from scoring) */}
+      <FinanzasSection
+        entries={statsHoy.entries_hoy}
+        onRefresh={cargar}
+      />
+
+      {/* Entry modal */}
       {modalCat && (() => {
         const cat = CATEGORIAS.find((c) => c.id === modalCat)
         if (!cat) return null
@@ -242,6 +229,11 @@ export default function App() {
           />
         )
       })()}
+
+      {/* Settings modal */}
+      {showSettings && (
+        <SettingsModal onClose={() => { setShowSettings(false); cargar() }} />
+      )}
     </div>
   )
 }

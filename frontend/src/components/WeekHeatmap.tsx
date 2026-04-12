@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react'
+import { getStatsRange } from '../api'
 import type { DiaWeek } from '../types'
 
 interface WeekHeatmapProps {
@@ -6,179 +8,276 @@ interface WeekHeatmapProps {
   nivel: string
 }
 
-function scoreToColor(score: number): string {
-  if (score <= 0) return '#1a1a1a'
-  if (score < 20) return '#2a1a12'
-  if (score < 40) return '#3d2010'
-  if (score < 60) return '#6b3518'
+function scoreToHeatColor(score: number): string {
+  if (score <= 0) return '#161616'
+  if (score < 15) return '#2a1a12'
+  if (score < 30) return '#3d2010'
+  if (score < 45) return '#5a2a14'
+  if (score < 60) return '#7a3818'
   if (score < 75) return '#a04820'
-  if (score < 90) return '#d05c28'
+  if (score < 85) return '#cc5c24'
+  if (score < 95) return '#e86a2a'
   return '#ff7a36'
 }
 
-function scoreToTextColor(score: number): string {
-  if (score <= 0) return '#333333'
-  if (score < 40) return '#664422'
-  if (score < 60) return '#cc7744'
-  return '#ffb347'
+function getDateRange(months: number): { from: string; to: string; startDate: Date } {
+  const today = new Date()
+  const to = today.toISOString().split('T')[0]
+  const startDate = new Date(today)
+  startDate.setMonth(startDate.getMonth() - months)
+  // Align to Monday
+  const dow = startDate.getDay()
+  const diff = dow === 0 ? 6 : dow - 1
+  startDate.setDate(startDate.getDate() - diff)
+  const from = startDate.toISOString().split('T')[0]
+  return { from, to, startDate }
 }
 
-function formatDia(dia: string): string {
-  // Backend puede enviar "lunes", "martes", etc.
-  const mapa: Record<string, string> = {
-    lunes: 'LUN', martes: 'MAR', miércoles: 'MIÉ', jueves: 'JUE',
-    viernes: 'VIE', sábado: 'SÁB', domingo: 'DOM',
-    monday: 'MON', tuesday: 'TUE', wednesday: 'WED', thursday: 'THU',
-    friday: 'FRI', saturday: 'SAT', sunday: 'SUN',
+function buildGrid(startDate: Date, endDate: Date) {
+  // Build array of dates grouped into columns (weeks) with 7 rows (Mon=0..Sun=6)
+  const weeks: (Date | null)[][] = []
+  let current = new Date(startDate)
+
+  while (current <= endDate) {
+    const week: (Date | null)[] = []
+    for (let d = 0; d < 7; d++) {
+      if (current <= endDate) {
+        const dow = current.getDay()
+        const expectedDow = d === 6 ? 0 : d + 1 // Mon=1..Sun=0
+        if (dow === expectedDow) {
+          week.push(new Date(current))
+          current.setDate(current.getDate() + 1)
+        } else {
+          week.push(null)
+        }
+      } else {
+        week.push(null)
+      }
+    }
+    weeks.push(week)
   }
-  const lower = dia.toLowerCase()
-  return mapa[lower] ?? dia.slice(0, 3).toUpperCase()
+
+  return weeks
+}
+
+function getMonthLabels(startDate: Date, endDate: Date): { label: string; col: number }[] {
+  const labels: { label: string; col: number }[] = []
+  let current = new Date(startDate)
+  let col = 0
+  let lastMonth = -1
+
+  while (current <= endDate) {
+    const month = current.getMonth()
+    if (month !== lastMonth) {
+      const name = current.toLocaleDateString('en-US', { month: 'short' })
+      labels.push({ label: name, col })
+      lastMonth = month
+    }
+    // advance to next Monday
+    current.setDate(current.getDate() + 7)
+    col++
+  }
+
+  return labels
+}
+
+const DAY_LABELS = ['Mon', '', 'Wed', '', 'Fri', '', 'Sun']
+
+const CATEGORY_NAMES: Record<string, { label: string; emoji: string }> = {
+  gym_running: { label: 'Gym', emoji: '🏋️' },
+  comer_bien: { label: 'Eat Well', emoji: '🥗' },
+  madrugar: { label: 'Wake Up', emoji: '⏰' },
+  rutina: { label: 'Routine', emoji: '🛏️' },
+  intelectual: { label: 'Focus', emoji: '🧠' },
 }
 
 export default function WeekHeatmap({ dias, promedio, nivel }: WeekHeatmapProps) {
-  const today = new Date().toISOString().split('T')[0]
+  const [scores, setScores] = useState<Record<string, number>>({})
+  const [hoveredCell, setHoveredCell] = useState<string | null>(null)
+  const [loaded, setLoaded] = useState(false)
+
+  const { from, to, startDate } = getDateRange(3)
+  const endDate = new Date()
+
+  useEffect(() => {
+    getStatsRange(from, to)
+      .then((data) => {
+        setScores(data)
+        setLoaded(true)
+      })
+      .catch(() => setLoaded(true))
+  }, [from, to])
+
+  // Also fold in current week data
+  useEffect(() => {
+    if (dias.length > 0) {
+      setScores((prev) => {
+        const updated = { ...prev }
+        for (const d of dias) {
+          if (d.completado) {
+            updated[d.fecha] = d.score
+          }
+        }
+        return updated
+      })
+    }
+  }, [dias])
+
+  const weeks = buildGrid(startDate, endDate)
+  const monthLabels = getMonthLabels(startDate, endDate)
+  const todayStr = new Date().toISOString().split('T')[0]
 
   return (
-    <div style={styles.wrapper}>
-      <div style={styles.headerRow}>
-        <span className="label">semana</span>
-        <div style={styles.headerRight}>
-          <span style={styles.promedioLabel}>promedio</span>
-          <span style={styles.promedioVal}>{Math.round(promedio)}</span>
-          <span style={styles.nivelTag}>{nivel}</span>
+    <div className="heatmap-container">
+      <div className="heatmap-card">
+        {/* Header */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+          <span className="label">Last 3 months</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <span style={{ fontSize: '10px', color: '#444', letterSpacing: '0.1em', textTransform: 'uppercase' }}>avg</span>
+            <span style={{ fontSize: '16px', fontWeight: 300, color: '#ff8c42' }}>{Math.round(promedio)}</span>
+            <span style={{
+              fontSize: '10px', fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase',
+              color: '#ff6b2b', background: 'rgba(255,107,43,0.08)', border: '1px solid rgba(255,107,43,0.15)',
+              borderRadius: '4px', padding: '2px 7px',
+            }}>{nivel}</span>
+          </div>
         </div>
-      </div>
 
-      <div style={styles.grid}>
-        {dias.map((dia, i) => {
-          const esHoy = dia.fecha === today
-          const tieneData = dia.score > 0
-
-          return (
-            <div
-              key={dia.fecha}
-              style={{
-                ...styles.celda,
-                background: scoreToColor(dia.score),
-                border: esHoy
-                  ? '1px solid rgba(255, 140, 66, 0.5)'
-                  : '1px solid #222222',
-                boxShadow: esHoy
-                  ? '0 0 0 1px rgba(255, 140, 66, 0.15)'
-                  : 'none',
-              }}
-              title={`${dia.fecha}: ${dia.score}`}
-            >
-              {/* Día abreviado */}
-              <span style={{
-                ...styles.dayLabel,
-                color: esHoy ? '#ff8c42' : '#444444',
-              }}>
-                {formatDia(dia.dia_semana)}
-              </span>
-
-              {/* Score */}
-              <span style={{
-                ...styles.dayScore,
-                color: scoreToTextColor(dia.score),
-              }}>
-                {tieneData ? Math.round(dia.score) : '—'}
-              </span>
-
-              {/* Indicador de hoy */}
-              {esHoy && <div style={styles.todayDot} />}
+        {!loaded ? (
+          <div style={{ textAlign: 'center', padding: '20px', color: 'var(--text-muted)', fontSize: '12px' }}>
+            Loading heatmap...
+          </div>
+        ) : (
+          <>
+            {/* Month labels */}
+            <div style={{ position: 'relative', height: '16px', marginBottom: '4px' }}>
+              {monthLabels.map((m, i) => (
+                <span
+                  key={i}
+                  style={{
+                    position: 'absolute',
+                    left: `${32 + m.col * 17}px`,
+                    fontSize: '10px',
+                    color: '#555',
+                    letterSpacing: '0.05em',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {m.label}
+                </span>
+              ))}
             </div>
-          )
-        })}
 
-        {/* Relleno si hay menos de 7 días */}
-        {Array.from({ length: Math.max(0, 7 - dias.length) }).map((_, i) => (
-          <div key={`empty-${i}`} style={{ ...styles.celda, ...styles.celdaVacia }} />
-        ))}
+            <div style={{ display: 'flex', marginTop: '18px' }}>
+              {/* Day labels column */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', marginRight: '6px', paddingTop: '0px' }}>
+                {DAY_LABELS.map((label, i) => (
+                  <div key={i} style={{ height: '14px', display: 'flex', alignItems: 'center' }}>
+                    <span style={{ fontSize: '9px', color: '#444', width: '24px', textAlign: 'right' }}>
+                      {label}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              {/* Heatmap grid */}
+              <div className="heatmap-grid">
+                {weeks.map((week, wi) =>
+                  week.map((day, di) => {
+                    if (!day) {
+                      return (
+                        <div
+                          key={`${wi}-${di}`}
+                          className="heatmap-cell"
+                          style={{ background: 'transparent' }}
+                        />
+                      )
+                    }
+                    const dateStr = day.toISOString().split('T')[0]
+                    const score = scores[dateStr] ?? 0
+                    const isToday = dateStr === todayStr
+                    const isHovered = hoveredCell === dateStr
+
+                    return (
+                      <div
+                        key={`${wi}-${di}`}
+                        className="heatmap-cell"
+                        style={{
+                          background: scoreToHeatColor(score),
+                          outline: isToday ? '1px solid rgba(255,140,66,0.6)' : 'none',
+                          outlineOffset: '-1px',
+                        }}
+                        onMouseEnter={() => setHoveredCell(dateStr)}
+                        onMouseLeave={() => setHoveredCell(null)}
+                      >
+                        {isHovered && (
+                          <div className="heatmap-tooltip">
+                            {day.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} — {Math.round(score)} pts
+                          </div>
+                        )}
+                      </div>
+                    )
+                  })
+                )}
+              </div>
+            </div>
+
+            {/* Legend */}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '4px', marginTop: '10px' }}>
+              <span style={{ fontSize: '9px', color: '#444', marginRight: '4px' }}>Less</span>
+              {[0, 20, 40, 60, 80, 95].map((s) => (
+                <div
+                  key={s}
+                  style={{
+                    width: '10px',
+                    height: '10px',
+                    borderRadius: '2px',
+                    background: scoreToHeatColor(s),
+                  }}
+                />
+              ))}
+              <span style={{ fontSize: '9px', color: '#444', marginLeft: '4px' }}>More</span>
+            </div>
+
+            {/* Mini category heatmaps */}
+            <div className="mini-heatmaps">
+              {Object.entries(CATEGORY_NAMES).map(([catId, { label, emoji }]) => (
+                <div key={catId} className="mini-heatmap">
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '4px', marginBottom: '6px' }}>
+                    <span style={{ fontSize: '12px' }}>{emoji}</span>
+                    <span style={{ fontSize: '9px', color: '#666', letterSpacing: '0.08em', textTransform: 'uppercase' }}>{label}</span>
+                  </div>
+                  <div className="mini-heatmap-grid">
+                    {/* Simplified: just show last 4 weeks from dias data */}
+                    {Array.from({ length: 28 }).map((_, i) => {
+                      const dayOffset = 27 - i
+                      const d = new Date()
+                      d.setDate(d.getDate() - dayOffset)
+                      const dateStr = d.toISOString().split('T')[0]
+                      const dayScore = scores[dateStr] ?? 0
+                      // Approximate: if total score > 0, category probably contributed
+                      // For mini heatmaps we use the total score as a proxy
+                      const intensity = dayScore > 0 ? Math.min(dayScore / 100, 1) : 0
+                      const color = intensity <= 0 ? '#1a1a1a' :
+                        intensity < 0.3 ? '#3d2010' :
+                        intensity < 0.6 ? '#7a3818' :
+                        intensity < 0.8 ? '#cc5c24' : '#ff7a36'
+                      return (
+                        <div
+                          key={i}
+                          className="mini-heatmap-cell"
+                          style={{ background: color }}
+                        />
+                      )
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
       </div>
     </div>
   )
-}
-
-const styles: Record<string, React.CSSProperties> = {
-  wrapper: {
-    background: '#1a1a1a',
-    border: '1px solid #222222',
-    borderRadius: '12px',
-    padding: '20px',
-    marginTop: '24px',
-  },
-  headerRow: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: '16px',
-  },
-  headerRight: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '8px',
-  },
-  promedioLabel: {
-    fontSize: '10px',
-    color: '#444444',
-    letterSpacing: '0.1em',
-    textTransform: 'uppercase' as const,
-  },
-  promedioVal: {
-    fontSize: '16px',
-    fontWeight: 300,
-    color: '#ff8c42',
-  },
-  nivelTag: {
-    fontSize: '10px',
-    fontWeight: 600,
-    letterSpacing: '0.08em',
-    textTransform: 'uppercase' as const,
-    color: '#ff6b2b',
-    background: 'rgba(255, 107, 43, 0.08)',
-    border: '1px solid rgba(255, 107, 43, 0.15)',
-    borderRadius: '4px',
-    padding: '2px 7px',
-  },
-  grid: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(7, 1fr)',
-    gap: '6px',
-  },
-  celda: {
-    borderRadius: '8px',
-    padding: '10px 6px',
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-    gap: '6px',
-    position: 'relative',
-    transition: 'all 0.2s ease',
-    minHeight: '64px',
-    justifyContent: 'center',
-  },
-  celdaVacia: {
-    background: '#161616',
-    border: '1px solid #1a1a1a',
-  },
-  dayLabel: {
-    fontSize: '9px',
-    fontWeight: 700,
-    letterSpacing: '0.08em',
-  },
-  dayScore: {
-    fontSize: '16px',
-    fontWeight: 300,
-    letterSpacing: '-0.01em',
-    lineHeight: 1,
-  },
-  todayDot: {
-    position: 'absolute',
-    bottom: '5px',
-    width: '4px',
-    height: '4px',
-    borderRadius: '50%',
-    background: '#ff8c42',
-  },
 }

@@ -14,12 +14,11 @@ function getScoreColor(score: number): string {
 
 function getLevelEmoji(nivel: string): string {
   const mapa: Record<string, string> = {
-    'Leyenda': '👑',
-    'Elite': '⚡',
-    'Avanzado': '🔥',
-    'Medio': '📈',
-    'Básico': '🌱',
-    'Inactivo': '😴',
+    'S': '👑',
+    'A': '⚡',
+    'B': '🔥',
+    'C': '📈',
+    'D': '🌱',
   }
   return mapa[nivel] ?? '📊'
 }
@@ -56,7 +55,7 @@ export default function ScoreBanner({ stats, week }: ScoreBannerProps) {
           </span>
           <span style={styles.scoreDenom}>/100</span>
           <div style={styles.scoreLabel} className="label">
-            score hoy
+            today's score
           </div>
         </div>
 
@@ -66,19 +65,19 @@ export default function ScoreBanner({ stats, week }: ScoreBannerProps) {
         {/* Stats laterales */}
         <div style={styles.statsRow}>
           <StatBox
-            label="racha"
+            label="streak"
             value={rachaGlobal > 0 ? `${rachaGlobal}d` : '—'}
             icon="🔥"
             highlight={rachaGlobal >= 3}
           />
           <StatBox
-            label="hábitos"
+            label="habits"
             value={`${habitosCompletados}/${totalHabitos}`}
             icon="✓"
             highlight={habitosCompletados >= totalHabitos * 0.75}
           />
           <StatBox
-            label="nivel"
+            label="level"
             value={nivel}
             icon={nivelEmoji}
             highlight={score >= 60}

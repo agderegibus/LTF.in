@@ -29,19 +29,18 @@ function formatEntryDetail(catId: string, entry: EntryOut): string {
       return entry.tipo || 'actividad'
     case 'comer_bien':
       return `${d.descripcion || entry.tipo || 'comida'} ${d.sana === false ? '🍔' : '🥗'}`
-    case 'finanzas':
-      return `$${(d.monto || 0).toLocaleString('es-AR')}${d.concepto ? ` · ${d.concepto}` : ''}`
-    case 'maestria':
-      return `${d.horas || 0}hs${d.tema ? ` · ${d.tema}` : ''}`
-    case 'programar':
-      return `${d.horas || 0}hs${d.proyecto ? ` · ${d.proyecto}` : ''}`
-    case 'aprender': {
-      const min = d.minutos || (d.horas ? d.horas * 60 : 0)
-      return `${min ? `${min}'` : ''}${d.tema ? ` · ${d.tema}` : ''}`
+    case 'intelectual': {
+      const hrs = d.horas || 0
+      const mins = d.minutos || 0
+      const totalMin = hrs * 60 + mins
+      const subtype = d.subtipo || entry.tipo || ''
+      const detail = d.tema || d.proyecto || ''
+      const timeStr = totalMin >= 60 ? `${(totalMin / 60).toFixed(1)}h` : totalMin > 0 ? `${totalMin}min` : ''
+      return `${subtype}${timeStr ? ` · ${timeStr}` : ''}${detail ? ` · ${detail}` : ''}`
     }
     case 'rutina':
-      if (entry.tipo === 'no_bedrotting') return d.cumplido ? '✓ No bedrotteé' : '✗ Bedrotteé'
-      if (entry.tipo === 'hacer_cama') return d.cumplido ? '✓ Hice la cama' : '✗ No hice'
+      if (entry.tipo === 'no_bedrotting') return d.cumplido ? '✓ No bedrotting' : '✗ Bedrotted'
+      if (entry.tipo === 'hacer_cama') return d.cumplido ? '✓ Made the bed' : '✗ Bed unmade'
       return entry.tipo
     case 'madrugar':
       return `${d.hora || d.hora_despertar || '?'}`
@@ -126,7 +125,7 @@ export default function CategoryCard({
             </div>
           ))}
           {entries.length > 4 && (
-            <div style={{ ...styles.entryLine, color: '#444' }}>+{entries.length - 4} más</div>
+            <div style={{ ...styles.entryLine, color: '#444' }}>+{entries.length - 4} more</div>
           )}
         </div>
       )}
@@ -139,7 +138,7 @@ export default function CategoryCard({
             {maxRacha > racha && <span style={styles.maxRacha}> / {maxRacha}</span>}
           </span>
         ) : (
-          <span style={styles.sinRacha}>sin racha</span>
+          <span style={styles.sinRacha}>no streak</span>
         )}
       </div>
     </div>

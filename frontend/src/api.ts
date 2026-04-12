@@ -37,3 +37,18 @@ export async function deleteEntry(id: number): Promise<any> {
 export async function syncStrava(): Promise<any> {
   return fetchJson('/strava/sync', { method: 'POST' })
 }
+
+export async function getStatsRange(from: string, to: string): Promise<Record<string, number>> {
+  return fetchJson(`/stats/range?from=${from}&to=${to}`)
+}
+
+export async function getConfig(): Promise<Record<string, string>> {
+  return fetchJson('/config')
+}
+
+export async function putConfig(updates: { key: string; value: string }[]): Promise<Record<string, string>> {
+  return fetchJson('/config', {
+    method: 'PUT',
+    body: JSON.stringify(updates),
+  })
+}
