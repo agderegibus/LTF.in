@@ -41,11 +41,9 @@ export default function TopBar({ racha, score, onSettingsClick }: TopBarProps) {
     <header style={styles.header}>
       <div style={styles.left}>
         <div style={styles.titleLine}>
-          <span style={styles.greeting}>{greeting.toLowerCase()}</span>
-          <span style={styles.dot}>·</span>
-          <span style={styles.status}>{status.toLowerCase()}</span>
-          <span style={styles.dot}>·</span>
-          <span style={styles.title}>lock in</span>
+          <span style={styles.greeting}>{greeting.toLowerCase()}.</span>
+          <span style={styles.status}>{status.toLowerCase()}.</span>
+          <span style={styles.title}>lock in.</span>
         </div>
         <div style={styles.quoteRow}>
           <span style={styles.quoteText}>"{quote.text}" — {quote.author}</span>
@@ -104,13 +102,8 @@ const styles: Record<string, React.CSSProperties> = {
   status: {
     fontSize: '28px',
     fontWeight: 300,
-    color: 'rgba(255,255,255,0.25)',
+    color: 'rgba(255,255,255,0.30)',
     letterSpacing: '-0.5px',
-  },
-  dot: {
-    fontSize: '28px',
-    fontWeight: 300,
-    color: 'rgba(255,255,255,0.15)',
   },
   title: {
     fontSize: '28px',
