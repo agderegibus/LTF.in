@@ -24,6 +24,7 @@ export interface StatsToday {
   streaks: Record<string, { actual: number; max: number }>
   entries_hoy: EntryOut[]
   config: Record<string, any>
+  pesos: Record<string, number>
 }
 
 export interface DiaWeek {

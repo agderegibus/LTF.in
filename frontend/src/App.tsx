@@ -25,7 +25,7 @@ const CATEGORIAS: CatDef[] = [
   { id: 'comer_bien',   nombre: 'Eat Well',      emoji: '🥗',  peso: 20 },
   { id: 'madrugar',     nombre: 'Wake Up Early',  emoji: '⏰',  peso: 20 },
   { id: 'rutina',       nombre: 'Routine',        emoji: '🛏️',  peso: 15 },
-  { id: 'intelectual',  nombre: 'Focus Time',     emoji: '🧠',  peso: 25 },
+  { id: 'intelectual',  nombre: 'Focus / Deep Work', emoji: '🧠',  peso: 25 },
 ]
 
 // ── Helper: label per category ──────────────────────────────────────────────
@@ -188,7 +188,7 @@ export default function App() {
               emoji={cat.emoji}
               datoLabel={datoLabel}
               score={score}
-              peso={cat.peso}
+              peso={statsHoy.config?.[`peso_${cat.id}`] ?? cat.peso}
               racha={streak.actual}
               maxRacha={streak.max}
               entries={catEntries}
