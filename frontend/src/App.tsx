@@ -68,9 +68,8 @@ function getDatoLabel(
     case 'madrugar': {
       const e = mias[0]
       const hora = e.datos?.hora_despertar ?? e.datos?.hora ?? ''
-      const goal = _config?.meta_hora_madrugar || '07:00'
-      if (hora) return `Goal ${goal} · Today ${String(hora).slice(0, 5)}`
-      return `Goal ${goal}`
+      if (hora) return String(hora).slice(0, 5)
+      return '—'
     }
     default:
       return `${mias.length} entry`
@@ -193,6 +192,7 @@ export default function App() {
               racha={streak.actual}
               maxRacha={streak.max}
               entries={catEntries}
+              config={statsHoy.config}
               onClick={() => setModalCat(cat.id)}
             />
           )

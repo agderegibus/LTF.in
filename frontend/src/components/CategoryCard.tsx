@@ -11,6 +11,7 @@ interface CategoryCardProps {
   racha: number
   maxRacha: number
   entries: EntryOut[]
+  config?: Record<string, any>
   onClick?: () => void
 }
 
@@ -66,6 +67,7 @@ export default function CategoryCard({
   racha,
   maxRacha,
   entries,
+  config,
   onClick,
 }: CategoryCardProps) {
   const [hovered, setHovered] = useState(false)
@@ -112,6 +114,11 @@ export default function CategoryCard({
       <div style={{ ...styles.valor, color: activo ? '#fff' : '#444' }}>
         {datoLabel}
       </div>
+      {catId === 'madrugar' && config?.meta_hora_madrugar && (
+        <div style={{ fontSize: 11, color: '#555', marginTop: -4 }}>
+          Goal: {config.meta_hora_madrugar}
+        </div>
+      )}
 
       {/* Progress bar */}
       <div style={styles.barWrapper}>
