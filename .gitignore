@@ -5,3 +5,6 @@ frontend/dist/
 .superpowers/
 venv/
 __pycache__/
+.venv/
+test_lockin.db
+life-tracker.md
