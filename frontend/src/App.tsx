@@ -68,8 +68,9 @@ function getDatoLabel(
     case 'madrugar': {
       const e = mias[0]
       const hora = e.datos?.hora_despertar ?? e.datos?.hora ?? ''
-      if (hora) return String(hora).slice(0, 5)
-      return 'woke up'
+      const goal = _config?.meta_hora_madrugar || '07:00'
+      if (hora) return `Goal ${goal} · Today ${String(hora).slice(0, 5)}`
+      return `Goal ${goal}`
     }
     default:
       return `${mias.length} entry`
