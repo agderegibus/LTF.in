@@ -8,9 +8,7 @@ router = APIRouter(prefix="/api/config", tags=["config"])
 
 DEFAULTS = {
     "meta_hora_madrugar": "07:00",
-    "meta_horas_maestria": "2",
-    "meta_horas_programar": "2",
-    "presupuesto_diario": "20000",
+    "meta_horas_intelectual": "4",
     "meta_km_semanal": "20",
 }
 

@@ -1,19 +1,18 @@
 from datetime import datetime
 
 CATEGORIAS = {
-    "gym_running": {"peso": 15},
-    "comer_bien": {"peso": 15},
-    "madrugar": {"peso": 15},
-    "rutina": {"peso": 10},
-    "maestria": {"peso": 15},
-    "programar": {"peso": 15},
-    "aprender": {"peso": 10},
-    "finanzas": {"peso": 5},
+    "gym_running": {"peso": 20},
+    "comer_bien": {"peso": 20},
+    "madrugar": {"peso": 20},
+    "rutina": {"peso": 15},
+    "intelectual": {"peso": 25},
 }
+
+# Finanzas NO participa del score diario — es un módulo tracker separado
 
 
 def _score_gym(entries: list[dict]) -> int:
-    return 15 if len(entries) > 0 else 0
+    return 20 if len(entries) > 0 else 0
 
 
 def _score_comer(entries: list[dict]) -> int:
@@ -21,7 +20,7 @@ def _score_comer(entries: list[dict]) -> int:
         return 0
     total = len(entries)
     sanas = sum(1 for e in entries if e.get("datos", {}).get("sana", False))
-    return round((sanas / total) * 15)
+    return round((sanas / total) * 20)
 
 
 def _score_madrugar(entries: list[dict], meta: str) -> int:
@@ -32,13 +31,13 @@ def _score_madrugar(entries: list[dict], meta: str) -> int:
     hora_meta = datetime.strptime(meta, "%H:%M")
     diff_min = (hora_real - hora_meta).total_seconds() / 60
     if diff_min <= 0:
-        return 15
-    puntos_perdidos = diff_min / 8
-    return max(0, round(15 - puntos_perdidos))
+        return 20
+    puntos_perdidos = diff_min / 6  # pierde 1 pt cada 6 min tarde
+    return max(0, round(20 - puntos_perdidos))
 
 
 def _score_rutina(entries: list[dict]) -> int:
-    """Rutina tiene sub-items: no_bedrotting y hacer_cama. 5 pts cada uno."""
+    """Rutina: no_bedrotting (8 pts) + hacer_cama (7 pts) = 15."""
     if not entries:
         return 0
     no_bedrot = any(
@@ -49,35 +48,20 @@ def _score_rutina(entries: list[dict]) -> int:
         e.get("datos", {}).get("cumplido", False)
         for e in entries if e.get("tipo") == "hacer_cama"
     )
-    return (5 if no_bedrot else 0) + (5 if hizo_cama else 0)
+    return (8 if no_bedrot else 0) + (7 if hizo_cama else 0)
 
 
-def _score_horas(entries: list[dict], meta_horas: float, peso: int) -> int:
+def _score_intelectual(entries: list[dict], meta_horas: float) -> int:
+    """Intelectual: suma horas de maestria + programar + aprender + leer."""
     if not entries:
         return 0
-    total_horas = sum(e.get("datos", {}).get("horas", 0) for e in entries)
+    total_horas = 0
+    for e in entries:
+        datos = e.get("datos", {})
+        total_horas += datos.get("horas", 0)
+        total_horas += datos.get("minutos", 0) / 60
     ratio = min(total_horas / meta_horas, 1.0) if meta_horas > 0 else 0
-    return round(ratio * peso)
-
-
-def _score_aprender(entries: list[dict]) -> int:
-    if not entries:
-        return 0
-    total_min = sum(e.get("datos", {}).get("minutos", 0) for e in entries)
-    total_min += sum(e.get("datos", {}).get("horas", 0) * 60 for e in entries)
-    if total_min >= 30:
-        return 10
-    if total_min >= 15:
-        return 5
-    return 0
-
-
-def _score_finanzas(entries: list[dict], presupuesto: float) -> int:
-    # Sin entries = no registrado aún → 0 puntos (no se puede acreditar lo no trackeado)
-    if not entries:
-        return 0
-    total_gasto = sum(e.get("datos", {}).get("monto", 0) for e in entries)
-    return 5 if total_gasto <= presupuesto else 0
+    return round(ratio * 25)
 
 
 def calcular_score_diario(entries_por_cat: dict[str, list[dict]], config: dict) -> dict:
@@ -89,20 +73,9 @@ def calcular_score_diario(entries_por_cat: dict[str, list[dict]], config: dict) 
         config.get("meta_hora_madrugar", "07:00"),
     )
     scores["rutina"] = _score_rutina(entries_por_cat.get("rutina", []))
-    scores["maestria"] = _score_horas(
-        entries_por_cat.get("maestria", []),
-        config.get("meta_horas_maestria", 2),
-        15,
-    )
-    scores["programar"] = _score_horas(
-        entries_por_cat.get("programar", []),
-        config.get("meta_horas_programar", 2),
-        15,
-    )
-    scores["aprender"] = _score_aprender(entries_por_cat.get("aprender", []))
-    scores["finanzas"] = _score_finanzas(
-        entries_por_cat.get("finanzas", []),
-        config.get("presupuesto_diario", 20000),
+    scores["intelectual"] = _score_intelectual(
+        entries_por_cat.get("intelectual", []),
+        config.get("meta_horas_intelectual", 4),
     )
 
     return {

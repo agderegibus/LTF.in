@@ -1,6 +1,6 @@
 from datetime import date, timedelta
 from collections import defaultdict
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 from backend.database import get_db
 from backend.models import Entry, Streak, Config
@@ -12,9 +12,7 @@ router = APIRouter(prefix="/api/stats", tags=["stats"])
 def _get_config(db: Session) -> dict:
     defaults = {
         "meta_hora_madrugar": "07:00",
-        "meta_horas_maestria": "2",
-        "meta_horas_programar": "2",
-        "presupuesto_diario": "20000",
+        "meta_horas_intelectual": "4",
         "meta_km_semanal": "20",
     }
     rows = db.query(Config).all()
@@ -22,9 +20,7 @@ def _get_config(db: Session) -> dict:
         defaults[row.key] = row.value
     return {
         "meta_hora_madrugar": defaults["meta_hora_madrugar"],
-        "meta_horas_maestria": float(defaults["meta_horas_maestria"]),
-        "meta_horas_programar": float(defaults["meta_horas_programar"]),
-        "presupuesto_diario": float(defaults["presupuesto_diario"]),
+        "meta_horas_intelectual": float(defaults["meta_horas_intelectual"]),
         "meta_km_semanal": float(defaults["meta_km_semanal"]),
     }
 
@@ -109,6 +105,27 @@ def stats_week(db: Session = Depends(get_db)):
         nivel = "D"
 
     return {"dias": dias, "promedio": promedio, "nivel": nivel}
+
+
+@router.get("/range")
+def stats_range(
+    from_date: str = Query(..., alias="from"),
+    to_date: str = Query(..., alias="to"),
+    db: Session = Depends(get_db),
+):
+    """Returns {date: score} for a range of dates."""
+    start = date.fromisoformat(from_date)
+    end = date.fromisoformat(to_date)
+    result = {}
+    current = start
+    config = _get_config(db)
+    while current <= end:
+        entries = db.query(Entry).filter(Entry.fecha == current).all()
+        entries_dict = _entries_a_dict(entries)
+        score = calcular_score_diario(entries_dict, config)
+        result[current.isoformat()] = score["score_total"]
+        current += timedelta(days=1)
+    return result
 
 
 @router.get("/achievements")
