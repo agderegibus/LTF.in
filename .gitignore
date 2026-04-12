@@ -1,0 +1,7 @@
+.env
+data/
+node_modules/
+frontend/dist/
+.superpowers/
+venv/
+__pycache__/
