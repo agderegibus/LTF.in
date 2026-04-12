@@ -233,81 +233,88 @@ function AppInner() {
 
       <QuickInput onSubmit={handleQuickInput} />
 
-      {/* Category cards grid */}
-      <div className="cards-grid section">
-        {CATEGORIAS.map((cat, index) => {
-          const catScore = statsHoy.scores_por_categoria[cat.id] ?? 0
-          const streak = statsHoy.streaks[cat.id] ?? { actual: 0, max: 0 }
-          const datoLabel = getDatoLabel(cat.id, statsHoy.entries_hoy, statsHoy.config)
-          const catEntries = statsHoy.entries_hoy.filter(e => e.categoria === cat.id)
+      {/* Ultrawide: 2 columns. Normal: single column */}
+      <div className="app-ultrawide">
+        <div className="app-col-left">
+          {/* Category cards grid */}
+          <div className="cards-grid section">
+            {CATEGORIAS.map((cat, index) => {
+              const catScore = statsHoy.scores_por_categoria[cat.id] ?? 0
+              const streak = statsHoy.streaks[cat.id] ?? { actual: 0, max: 0 }
+              const datoLabel = getDatoLabel(cat.id, statsHoy.entries_hoy, statsHoy.config)
+              const catEntries = statsHoy.entries_hoy.filter(e => e.categoria === cat.id)
 
-          return (
-            <CategoryCard
-              key={cat.id}
-              catId={cat.id}
-              nombre={cat.nombre}
-              emoji={cat.emoji}
-              datoLabel={datoLabel}
-              score={catScore}
-              peso={statsHoy.config?.[`peso_${cat.id}`] ?? cat.peso}
-              racha={streak.actual}
-              maxRacha={streak.max}
-              entries={catEntries}
-              config={statsHoy.config}
-              onClick={() => setModalCat(cat.id)}
-              animationIndex={index}
-            />
-          )
-        })}
-        {/* X Mode card (only if enabled) */}
-        {statsHoy.config?.x_mode_enabled === 'true' && (() => {
-          const xScore = statsHoy.scores_por_categoria['x_mode'] ?? 0
-          const xPeso = statsHoy.config?.peso_x_mode ? Number(statsHoy.config.peso_x_mode) : 0
-          const xEntries = statsHoy.entries_hoy.filter(e => e.categoria === 'x_mode')
-          const xStreak = statsHoy.streaks['x_mode'] ?? { actual: 0, max: 0 }
-          const xDone = xEntries.some(e => e.datos?.cumplido)
-          return (
-            <CategoryCard
-              key="x_mode"
-              catId="x_mode"
-              nombre="X"
-              emoji="✖"
-              datoLabel={xDone ? '✓' : '—'}
-              score={xScore}
-              peso={xPeso || 1}
-              racha={xStreak.actual}
-              maxRacha={xStreak.max}
-              entries={xEntries}
-              config={statsHoy.config}
-              onClick={() => setModalCat('x_mode')}
-              animationIndex={5}
-            />
-          )
-        })()}
+              return (
+                <CategoryCard
+                  key={cat.id}
+                  catId={cat.id}
+                  nombre={cat.nombre}
+                  emoji={cat.emoji}
+                  datoLabel={datoLabel}
+                  score={catScore}
+                  peso={statsHoy.config?.[`peso_${cat.id}`] ?? cat.peso}
+                  racha={streak.actual}
+                  maxRacha={streak.max}
+                  entries={catEntries}
+                  config={statsHoy.config}
+                  onClick={() => setModalCat(cat.id)}
+                  animationIndex={index}
+                />
+              )
+            })}
+            {/* X Mode card (only if enabled) */}
+            {statsHoy.config?.x_mode_enabled === 'true' && (() => {
+              const xScore = statsHoy.scores_por_categoria['x_mode'] ?? 0
+              const xPeso = statsHoy.config?.peso_x_mode ? Number(statsHoy.config.peso_x_mode) : 0
+              const xEntries = statsHoy.entries_hoy.filter(e => e.categoria === 'x_mode')
+              const xStreak = statsHoy.streaks['x_mode'] ?? { actual: 0, max: 0 }
+              const xDone = xEntries.some(e => e.datos?.cumplido)
+              return (
+                <CategoryCard
+                  key="x_mode"
+                  catId="x_mode"
+                  nombre="X"
+                  emoji="✖"
+                  datoLabel={xDone ? '✓' : '—'}
+                  score={xScore}
+                  peso={xPeso || 1}
+                  racha={xStreak.actual}
+                  maxRacha={xStreak.max}
+                  entries={xEntries}
+                  config={statsHoy.config}
+                  onClick={() => setModalCat('x_mode')}
+                  animationIndex={5}
+                />
+              )
+            })()}
+          </div>
+
+          <EntriesTable
+            entries={statsHoy.entries_hoy}
+            onDelete={async (id) => {
+              await deleteEntry(id)
+              await cargar()
+            }}
+          />
+
+          <FinanzasSection />
+
+          <BodyMetrics />
+        </div>
+
+        <div className="app-col-right">
+          <WeekHeatmap
+            dias={statsSemana.dias}
+            promedio={statsSemana.promedio}
+            nivel={statsSemana.nivel}
+          />
+
+          <StatsDashboard
+            xModeEnabled={statsHoy.config?.x_mode_enabled === 'true'}
+            streaks={statsHoy.streaks}
+          />
+        </div>
       </div>
-
-      <EntriesTable
-        entries={statsHoy.entries_hoy}
-        onDelete={async (id) => {
-          await deleteEntry(id)
-          await cargar()
-        }}
-      />
-
-      <WeekHeatmap
-        dias={statsSemana.dias}
-        promedio={statsSemana.promedio}
-        nivel={statsSemana.nivel}
-      />
-
-      <StatsDashboard
-        xModeEnabled={statsHoy.config?.x_mode_enabled === 'true'}
-        streaks={statsHoy.streaks}
-      />
-
-      <FinanzasSection />
-
-      <BodyMetrics />
 
       {/* Entry modal */}
       {modalCat && (() => {

@@ -71,55 +71,29 @@ html, body {
   padding: 0 var(--gap-lg) var(--gap-xl);
 }
 
-/* ── Ultrawide (≥2000px) ──────────────────── */
-@media (min-width: 2000px) {
+/* ── Ultrawide (≥1800px) — 2 column layout ── */
+@media (min-width: 1800px) {
   .app {
-    max-width: 95vw;
-    padding: 0 48px 60px;
+    max-width: 1800px;
+    padding: 0 40px 40px;
   }
-  .cards-grid {
-    grid-template-columns: repeat(6, 1fr);
-    gap: 20px;
+  .app-ultrawide {
+    display: grid;
+    grid-template-columns: 3fr 2fr;
+    gap: 32px;
+    align-items: start;
   }
-  .stats-metrics {
-    grid-template-columns: repeat(4, 1fr);
-    gap: 16px;
+  .app-col-left,
+  .app-col-right {
+    min-width: 0;
   }
-  .achievements-grid {
-    grid-template-columns: repeat(5, 1fr);
-    gap: 12px;
+  .app-col-right {
+    position: sticky;
+    top: 24px;
   }
-  .balance-cards {
+  /* In ultrawide the left column is narrower, so 3 cols for cards */
+  .app-col-left .cards-grid {
     grid-template-columns: repeat(3, 1fr);
-  }
-  .finanzas-grid {
-    grid-template-columns: repeat(3, 1fr);
-  }
-  .metrics-stats {
-    grid-template-columns: repeat(4, 1fr);
-  }
-  .mini-heatmaps {
-    grid-template-columns: repeat(5, 1fr);
-  }
-  .score-ring-container {
-    gap: 48px;
-  }
-  .score-ring {
-    width: 180px;
-    height: 180px;
-  }
-  .score-ring-value .number {
-    font-size: 48px;
-  }
-  .entries-table th,
-  .entries-table td {
-    padding: 12px 20px;
-  }
-  .week-bars {
-    height: 160px;
-  }
-  .month-bars {
-    height: 80px;
   }
 }
 
