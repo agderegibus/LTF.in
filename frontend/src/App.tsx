@@ -11,6 +11,7 @@ import WeekHeatmap from './components/WeekHeatmap'
 import EntryModal from './components/EntryModal'
 import SettingsModal from './components/SettingsModal'
 import FinanzasSection from './components/FinanzasSection'
+import StatsDashboard from './components/StatsDashboard'
 import BodyMetrics from './components/BodyMetrics'
 import EntriesTable from './components/EntriesTable'
 import Celebration from './components/Celebration'
@@ -273,6 +274,8 @@ function AppInner() {
         promedio={statsSemana.promedio}
         nivel={statsSemana.nivel}
       />
+
+      <StatsDashboard />
 
       <FinanzasSection />
 

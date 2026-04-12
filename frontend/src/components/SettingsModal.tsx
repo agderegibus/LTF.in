@@ -30,7 +30,6 @@ const PRESETS: Record<string, number[]> = {
 export default function SettingsModal({ onClose }: SettingsModalProps) {
   const [wakeUpGoal, setWakeUpGoal]       = useState('07:00')
   const [focusHoursGoal, setFocusHoursGoal] = useState('4')
-  const [weeklyKmGoal, setWeeklyKmGoal]   = useState('20')
   const [pesos, setPesos]                 = useState<number[]>([25, 20, 15, 10, 30])
   const [saving, setSaving]               = useState(false)
   const [loaded, setLoaded]               = useState(false)
@@ -40,7 +39,6 @@ export default function SettingsModal({ onClose }: SettingsModalProps) {
     getConfig().then((cfg) => {
       setWakeUpGoal(cfg.meta_hora_madrugar || '07:00')
       setFocusHoursGoal(cfg.meta_horas_intelectual || '4')
-      setWeeklyKmGoal(cfg.meta_km_semanal || '20')
       const defaults: Record<string, number> = { gym_running: 25, comer_bien: 20, madrugar: 15, rutina: 10, intelectual: 30 }
       setPesos(CATEGORIAS_CONFIG.map((c) => Number(cfg[c.key] ?? defaults[c.id] ?? 20)))
       setLoaded(true)
@@ -83,7 +81,6 @@ export default function SettingsModal({ onClose }: SettingsModalProps) {
       const payload = [
         { key: 'meta_hora_madrugar',    value: wakeUpGoal },
         { key: 'meta_horas_intelectual', value: focusHoursGoal },
-        { key: 'meta_km_semanal',       value: weeklyKmGoal },
         ...CATEGORIAS_CONFIG.map((c, i) => ({ key: c.key, value: String(pesos[i]) })),
       ]
       await putConfig(payload)
@@ -138,16 +135,7 @@ export default function SettingsModal({ onClose }: SettingsModalProps) {
                 />
               </div>
 
-              <div className="settings-row">
-                <label>🏃 Weekly running km goal</label>
-                <input
-                  type="number"
-                  min="0"
-                  step="1"
-                  value={weeklyKmGoal}
-                  onChange={(e) => setWeeklyKmGoal(e.target.value)}
-                />
-              </div>
+
             </div>
 
             {/* Section 2: Category Weights */}

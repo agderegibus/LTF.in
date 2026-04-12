@@ -69,3 +69,7 @@ export async function getMetricHistory(tipo: string, days?: number): Promise<any
   const params = `?tipo=${tipo}${days ? `&days=${days}` : ''}`
   return fetchJson(`/metrics/history${params}`)
 }
+
+export async function getStatsDashboard(): Promise<any> {
+  return fetchJson('/stats/dashboard')
+}
