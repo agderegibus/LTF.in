@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react'
-import { getStatsDashboard } from '../api'
+import { getStatsDashboard, getStatsToday } from '../api'
 
 interface DashboardData {
   current_streak: number
@@ -17,13 +17,6 @@ interface DashboardData {
 
 // ── Color helpers ────────────────────────────────────────────────────────────
 
-function barColor(score: number): string {
-  if (score <= 0) return '#2a2a2a'
-  if (score < 50) return '#444444'
-  if (score < 80) return '#ff6b2b'
-  return 'url(#fireGrad)'
-}
-
 function barColorSolid(score: number): string {
   if (score <= 0) return '#2a2a2a'
   if (score < 50) return '#444444'
@@ -31,7 +24,7 @@ function barColorSolid(score: number): string {
   return '#ffb347'
 }
 
-// ── Section A: Key Metrics ────────────────────────────────────────────────────
+// ── Section A: Key Metrics ──────────────────────────────────────────────────
 
 function MetricCard({
   icon, value, label, fire
@@ -52,83 +45,44 @@ const DAY_LABELS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 function WeeklyChart({ scores, avg }: { scores: number[]; avg: number }) {
   const [animated, setAnimated] = useState(false)
   const [hovered, setHovered] = useState<number | null>(null)
+  const today = new Date().getDay()
+  const todayIdx = today === 0 ? 6 : today - 1
 
   useEffect(() => {
-    const t = setTimeout(() => setAnimated(true), 80)
+    const t = setTimeout(() => setAnimated(true), 100)
     return () => clearTimeout(t)
   }, [])
 
-  // Today's day of week (0=Mon ... 6=Sun)
-  const todayDow = (new Date().getDay() + 6) % 7
-
-  // Pad scores to 7
-  const bars = Array.from({ length: 7 }, (_, i) => scores[i] ?? 0)
+  const padded = [...scores]
+  while (padded.length < 7) padded.push(0)
 
   return (
     <div className="week-chart">
       <div className="week-chart-header">
-        <span style={{ fontSize: '14px', fontWeight: 300, color: 'var(--text-primary)' }}>
-          This Week
-        </span>
+        <span style={{ fontSize: '14px', fontWeight: 300 }}>This Week</span>
         <span style={{
-          fontSize: '11px',
-          background: 'rgba(255,107,43,0.12)',
-          border: '1px solid rgba(255,107,43,0.25)',
-          borderRadius: '20px',
-          padding: '2px 10px',
-          color: 'var(--fire-mid)',
-        }}>
-          avg {avg}
-        </span>
+          fontSize: '11px', background: 'rgba(255,107,43,0.12)',
+          border: '1px solid rgba(255,107,43,0.25)', borderRadius: '20px',
+          padding: '2px 10px', color: 'var(--fire-mid)',
+        }}>avg {avg}</span>
       </div>
-
-      <svg width="0" height="0" style={{ position: 'absolute' }}>
-        <defs>
-          <linearGradient id="fireGrad" x1="0" y1="1" x2="0" y2="0">
-            <stop offset="0%" stopColor="#ff6b2b" />
-            <stop offset="100%" stopColor="#ffb347" />
-          </linearGradient>
-        </defs>
-      </svg>
-
       <div className="week-bars">
-        {bars.map((score, i) => {
+        {padded.map((score, i) => {
           const height = animated ? Math.max(score, 4) : 4
-          const isToday = i === todayDow
+          const isToday = i === todayIdx
           const isHovered = hovered === i
           return (
-            <div
-              key={i}
-              className="week-bar-col"
-              onMouseEnter={() => setHovered(i)}
-              onMouseLeave={() => setHovered(null)}
-            >
+            <div key={i} className="week-bar-col"
+              onMouseEnter={() => setHovered(i)} onMouseLeave={() => setHovered(null)}>
               {isHovered && score > 0 && (
-                <span style={{
-                  fontSize: '11px',
-                  color: 'var(--text-primary)',
-                  fontWeight: 500,
-                  marginBottom: '2px',
-                }}>
-                  {score}
-                </span>
+                <span style={{ fontSize: '11px', color: '#fff', fontWeight: 500, marginBottom: '2px' }}>{score}</span>
               )}
-              <div
-                className="week-bar"
-                style={{
-                  height: `${height}%`,
-                  background: score >= 80
-                    ? 'linear-gradient(180deg, #ffb347 0%, #ff6b2b 100%)'
-                    : barColorSolid(score),
-                  boxShadow: isToday
-                    ? '0 0 10px rgba(255,107,43,0.4)'
-                    : score >= 80
-                    ? '0 0 6px rgba(255,107,43,0.25)'
-                    : 'none',
-                  border: isToday ? '1px solid rgba(255,140,66,0.5)' : 'none',
-                  transition: 'height 0.8s cubic-bezier(0.4,0,0.2,1)',
-                }}
-              />
+              <div className="week-bar" style={{
+                height: `${height}%`,
+                background: score >= 80 ? 'linear-gradient(180deg, #ffb347 0%, #ff6b2b 100%)' : barColorSolid(score),
+                boxShadow: isToday ? '0 0 10px rgba(255,107,43,0.4)' : score >= 80 ? '0 0 6px rgba(255,107,43,0.25)' : 'none',
+                border: isToday ? '1px solid rgba(255,140,66,0.5)' : 'none',
+              }} />
               <span className="week-bar-label">{DAY_LABELS[i]}</span>
             </div>
           )
@@ -138,133 +92,121 @@ function WeeklyChart({ scores, avg }: { scores: number[]; avg: number }) {
   )
 }
 
-// ── Section C: Monthly Progress ───────────────────────────────────────────────
+// ── Section C: Monthly Progress ─────────────────────────────────────────────
 
-function MonthlyProgress({
-  scores, avg, daysLogged, daysInMonth, trend
-}: {
-  scores: number[]
-  avg: number
-  daysLogged: number
-  daysInMonth: number
-  trend: number
+function MonthlyProgress({ scores, avg, daysLogged, daysInMonth, trend }: {
+  scores: number[]; avg: number; daysLogged: number; daysInMonth: number; trend: number
 }) {
   const [animated, setAnimated] = useState(false)
-
-  useEffect(() => {
-    const t = setTimeout(() => setAnimated(true), 150)
-    return () => clearTimeout(t)
-  }, [])
+  useEffect(() => { const t = setTimeout(() => setAnimated(true), 150); return () => clearTimeout(t) }, [])
 
   const daysLeft = daysInMonth - daysLogged
   const progressPct = daysInMonth > 0 ? (daysLogged / daysInMonth) * 100 : 0
-
-  // Month name
-  const now = new Date()
-  const monthName = now.toLocaleString('en-US', { month: 'long', year: 'numeric' })
-
-  // Pad to daysInMonth
+  const monthName = new Date().toLocaleString('en-US', { month: 'long', year: 'numeric' })
   const bars = Array.from({ length: daysInMonth }, (_, i) => scores[i] ?? 0)
 
   return (
     <div className="month-progress">
       <div className="week-chart-header" style={{ marginBottom: '16px' }}>
-        <span style={{ fontSize: '14px', fontWeight: 300, color: 'var(--text-primary)' }}>
-          {monthName}
-        </span>
+        <span style={{ fontSize: '14px', fontWeight: 300 }}>{monthName}</span>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <span style={{
-            fontSize: '11px',
-            background: 'rgba(255,107,43,0.12)',
-            border: '1px solid rgba(255,107,43,0.25)',
-            borderRadius: '20px',
-            padding: '2px 10px',
-            color: 'var(--fire-mid)',
-          }}>
-            avg {avg}
-          </span>
+          <span style={{ fontSize: '11px', background: 'rgba(255,107,43,0.12)', border: '1px solid rgba(255,107,43,0.25)', borderRadius: '20px', padding: '2px 10px', color: 'var(--fire-mid)' }}>avg {avg}</span>
           {trend !== 0 && (
-            <span style={{
-              fontSize: '11px',
-              color: trend > 0 ? '#4ade80' : '#f87171',
-              fontWeight: 500,
-            }}>
+            <span style={{ fontSize: '11px', color: trend > 0 ? '#4ade80' : '#f87171', fontWeight: 500 }}>
               {trend > 0 ? '↑' : '↓'}{Math.abs(trend)}
             </span>
           )}
         </div>
       </div>
-
-      {/* Mini bars for each day */}
       <div className="month-bars" style={{ marginBottom: '16px' }}>
-        {bars.map((score, i) => {
-          const height = animated ? Math.max(score, 4) : 4
-          return (
-            <div
-              key={i}
-              className="month-bar"
-              title={`Day ${i + 1}: ${score > 0 ? score : 'no data'}`}
-              style={{
-                height: `${height}%`,
-                background: score >= 80
-                  ? 'linear-gradient(180deg, #ffb347 0%, #ff6b2b 100%)'
-                  : barColorSolid(score),
-                transition: `height ${0.4 + i * 0.01}s ease`,
-              }}
-            />
-          )
-        })}
+        {bars.map((score, i) => (
+          <div key={i} className="month-bar" title={`Day ${i + 1}: ${score > 0 ? score : '—'}`} style={{
+            height: `${animated ? Math.max(score, 4) : 4}%`,
+            background: score >= 80 ? 'linear-gradient(180deg, #ffb347 0%, #ff6b2b 100%)' : barColorSolid(score),
+            transition: `height ${0.4 + i * 0.01}s ease`,
+          }} />
+        ))}
       </div>
-
-      {/* Progress bar */}
       <div style={{ marginBottom: '8px' }}>
-        <div style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          marginBottom: '6px',
-        }}>
-          <span style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>
-            Days logged
-          </span>
-          <span style={{ fontSize: '11px', color: 'var(--fire-mid)', fontWeight: 500 }}>
-            {daysLogged}/{daysInMonth}
-          </span>
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '6px' }}>
+          <span style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em' }}>Days logged</span>
+          <span style={{ fontSize: '11px', color: 'var(--fire-mid)', fontWeight: 500 }}>{daysLogged}/{daysInMonth}</span>
         </div>
         <div className="bar-track" style={{ height: '6px' }}>
-          <div
-            className="bar-fill"
-            style={{
-              width: `${animated ? progressPct : 0}%`,
-              background: 'linear-gradient(90deg, #ff6b2b 0%, #ffb347 100%)',
-              boxShadow: '0 0 8px rgba(255,107,43,0.4)',
-              transition: 'width 1s cubic-bezier(0.4,0,0.2,1)',
-            }}
-          />
+          <div className="bar-fill" style={{
+            width: `${animated ? progressPct : 0}%`,
+            background: 'linear-gradient(90deg, #ff6b2b 0%, #ffb347 100%)',
+            boxShadow: '0 0 8px rgba(255,107,43,0.4)',
+            transition: 'width 1s cubic-bezier(0.4,0,0.2,1)',
+          }} />
         </div>
       </div>
-
       {daysLeft > 0 ? (
         <p style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '8px' }}>
-          Keep going! <span style={{ color: 'var(--fire-mid)' }}>{daysLeft} days left</span> to dominate this month.
+          <span style={{ color: 'var(--fire-mid)' }}>{daysLeft} days left.</span> Don't let up. Finish what you started.
         </p>
       ) : (
-        <p style={{ fontSize: '11px', color: '#4ade80', marginTop: '8px' }}>
-          Month complete — full domination achieved.
-        </p>
+        <p style={{ fontSize: '11px', color: '#4ade80', marginTop: '8px' }}>Month complete. Full domination.</p>
       )}
     </div>
   )
 }
 
-// ── Section D: Achievements ───────────────────────────────────────────────────
+// ── Section D: Streaks per category ─────────────────────────────────────────
+
+const CAT_INFO: Record<string, { name: string; emoji: string }> = {
+  gym_running: { name: 'Gym & Running', emoji: '🏋️' },
+  comer_bien: { name: 'Eat Well', emoji: '🥗' },
+  madrugar: { name: 'Wake Up Early', emoji: '⏰' },
+  rutina: { name: 'Routine', emoji: '🛏️' },
+  intelectual: { name: 'Focus / Deep Work', emoji: '🧠' },
+}
+
+function StreaksSection({ streaks }: { streaks: Record<string, { actual: number; max: number }> }) {
+  const cats = Object.entries(CAT_INFO)
+
+  return (
+    <div className="month-progress">
+      <div style={{ fontSize: '14px', fontWeight: 300, marginBottom: '16px' }}>Streaks</div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+        {cats.map(([key, info]) => {
+          const s = streaks[key] || { actual: 0, max: 0 }
+          const pct = s.max > 0 ? Math.min((s.actual / Math.max(s.max, 7)) * 100, 100) : 0
+          return (
+            <div key={key} style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+              <span style={{ fontSize: '16px', width: '24px', textAlign: 'center' }}>{info.emoji}</span>
+              <span style={{ fontSize: '12px', color: '#888', width: '120px', flexShrink: 0 }}>{info.name}</span>
+              <div className="bar-track" style={{ flex: 1, height: '4px' }}>
+                <div className="bar-fill" style={{
+                  width: `${pct}%`,
+                  background: s.actual >= 7 ? 'linear-gradient(90deg, #ff6b2b, #ffb347)' : s.actual > 0 ? '#ff6b2b' : '#333',
+                  boxShadow: s.actual >= 7 ? '0 0 6px rgba(255,107,43,0.4)' : 'none',
+                }} />
+              </div>
+              <span style={{
+                fontSize: '13px', fontWeight: 600, width: '40px', textAlign: 'right',
+                color: s.actual >= 7 ? '#ff8c42' : s.actual > 0 ? '#fff' : '#444',
+              }}>
+                {s.actual > 0 ? `${s.actual}d` : '—'}
+              </span>
+              {s.max > 0 && s.max > s.actual && (
+                <span style={{ fontSize: '10px', color: '#444', width: '40px' }}>best {s.max}d</span>
+              )}
+              {s.actual > 0 && s.actual === s.max && s.max > 0 && (
+                <span style={{ fontSize: '10px', color: '#ff8c42', width: '40px' }}>🔥 PR!</span>
+              )}
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+// ── Section E: Achievements (SAVAGE names) ──────────────────────────────────
 
 interface Achievement {
-  id: string
-  icon: string
-  name: string
-  desc: string
-  unlocked: boolean
-  progress?: string
+  id: string; icon: string; name: string; desc: string; unlocked: boolean; progress?: string
 }
 
 function buildAchievements(data: DashboardData): Achievement[] {
@@ -275,76 +217,49 @@ function buildAchievements(data: DashboardData): Achievement[] {
 
   return [
     {
-      id: 'first_week',
-      icon: '🔥',
-      name: 'First Week',
-      desc: '7 day streak',
-      unlocked: streak >= 7,
+      id: 'no_excuses', icon: '🔥', name: 'NO EXCUSES',
+      desc: '7 day streak — a week of war', unlocked: streak >= 7,
       progress: streak < 7 ? `${streak}/7 days` : undefined,
     },
     {
-      id: 'two_weeks',
-      icon: '💪',
-      name: 'Two Weeks',
-      desc: '14 day streak',
-      unlocked: streak >= 14,
+      id: 'unbreakable', icon: '⛓️', name: 'UNBREAKABLE',
+      desc: '14 days — they can\'t stop you', unlocked: streak >= 14,
       progress: streak < 14 ? `${streak}/14 days` : undefined,
     },
     {
-      id: 'monthly_beast',
-      icon: '🏆',
-      name: 'Monthly Beast',
-      desc: '30 day streak',
-      unlocked: streak >= 30,
+      id: 'war_machine', icon: '🏴', name: 'WAR MACHINE',
+      desc: '30 day streak — month of domination', unlocked: streak >= 30,
       progress: streak < 30 ? `${streak}/30 days` : undefined,
     },
     {
-      id: 'perfect_day',
-      icon: '⭐',
-      name: 'Perfect Day',
-      desc: 'Score 100 in a day',
-      unlocked: bestDay >= 100,
-      progress: bestDay < 100 ? `Best: ${bestDay}/100` : undefined,
+      id: 'flawless', icon: '💀', name: 'FLAWLESS',
+      desc: 'Perfect 100/100 day — zero weakness', unlocked: bestDay >= 100,
+      progress: bestDay < 100 ? `Best: ${bestDay}` : undefined,
     },
     {
-      id: 'consistency_king',
-      icon: '📈',
-      name: 'Consistency King',
-      desc: '80%+ consistency / 30d',
-      unlocked: consistency >= 80,
-      progress: consistency < 80 ? `${consistency}%/80%` : undefined,
+      id: 'relentless', icon: '🐺', name: 'RELENTLESS',
+      desc: '80%+ consistency for 30 days', unlocked: consistency >= 80,
+      progress: consistency < 80 ? `${consistency}%` : undefined,
     },
     {
-      id: 'perfect_week',
-      icon: '💎',
-      name: 'Perfect Week',
-      desc: '7 × 100-score days',
-      unlocked: perfectDays >= 7,
-      progress: perfectDays < 7 ? `${perfectDays}/7 days` : undefined,
+      id: 'god_week', icon: '👑', name: 'GOD WEEK',
+      desc: '7 perfect days in a row', unlocked: perfectDays >= 7,
+      progress: perfectDays < 7 ? `${perfectDays}/7` : undefined,
     },
     {
-      id: 'early_bird',
-      icon: '🌅',
-      name: 'Early Bird',
-      desc: '14 days waking on time',
-      unlocked: false,
-      progress: 'Track wake-ups',
+      id: 'stay_hard', icon: '🦍', name: 'STAY HARD',
+      desc: '60 day streak — Goggins would be proud', unlocked: streak >= 60,
+      progress: streak < 60 ? `${streak}/60 days` : undefined,
     },
     {
-      id: 'deep_worker',
-      icon: '🧠',
-      name: 'Deep Worker',
-      desc: '20h focused in a month',
-      unlocked: false,
-      progress: 'Track focus',
+      id: 'one_percent', icon: '🔱', name: 'ONE PERCENT',
+      desc: '90 days — you are the 1%', unlocked: streak >= 90,
+      progress: streak < 90 ? `${streak}/90 days` : undefined,
     },
     {
-      id: 'clean_eater',
-      icon: '🥗',
-      name: 'Clean Eater',
-      desc: '14 days all meals healthy',
-      unlocked: false,
-      progress: 'Track meals',
+      id: 'locked_in', icon: '🔒', name: 'LOCKED IN',
+      desc: '365 days — a full year of discipline', unlocked: streak >= 365,
+      progress: streak < 365 ? `${streak}/365 days` : undefined,
     },
   ]
 }
@@ -360,96 +275,77 @@ function AchievementCard({ ach }: { ach: Achievement }) {
       {!ach.unlocked && ach.progress && (
         <div className="ach-progress">{ach.progress}</div>
       )}
-      {ach.unlocked && (
-        <div className="ach-progress" style={{ color: '#4ade80' }}>Unlocked ✓</div>
-      )}
     </div>
   )
 }
 
-// ── Main Component ────────────────────────────────────────────────────────────
+// ── Main Dashboard ──────────────────────────────────────────────────────────
 
-export default function StatsDashboard() {
+interface Props {
+  xModeEnabled?: boolean
+  streaks?: Record<string, { actual: number; max: number }>
+}
+
+export default function StatsDashboard({ xModeEnabled, streaks }: Props) {
   const [data, setData] = useState<DashboardData | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const fetchedRef = useRef(false)
+  const [xStreak, setXStreak] = useState(0)
 
   useEffect(() => {
-    if (fetchedRef.current) return
-    fetchedRef.current = true
+    getStatsDashboard().then(setData).catch(console.error)
+    // Calculate X mode streak from entries
+    if (xModeEnabled) {
+      getStatsToday().then(stats => {
+        const xEntries = stats.entries_hoy.filter((e: any) => e.categoria === 'x_mode')
+        if (xEntries.length > 0) {
+          setXStreak(xEntries[0]?.datos?.streak || 0)
+        }
+      }).catch(() => {})
+    }
+  }, [xModeEnabled])
 
-    getStatsDashboard()
-      .then(setData)
-      .catch((e) => setError(e.message ?? 'Failed to load stats'))
-  }, [])
-
-  if (error) {
-    return (
-      <div className="stats-dashboard">
-        <p style={{ fontSize: '12px', color: 'var(--text-muted)', textAlign: 'center', padding: '24px' }}>
-          Stats unavailable — {error}
-        </p>
-      </div>
-    )
-  }
-
-  if (!data) {
-    return (
-      <div className="stats-dashboard">
-        <p style={{ fontSize: '12px', color: 'var(--text-muted)', textAlign: 'center', padding: '24px', letterSpacing: '0.1em', textTransform: 'uppercase' }}>
-          Loading stats...
-        </p>
-      </div>
-    )
-  }
+  if (!data) return null
 
   const achievements = buildAchievements(data)
 
-  // Determine fire for streak card (> 7 = fire color)
-  const streakFire = data.current_streak > 7
-
   return (
     <div className="stats-dashboard">
-      <h2>
-        <span>🔥</span>
-        Stats
-      </h2>
+      <h2>📊 Stats & Achievements</h2>
 
-      {/* Section A: Key Metrics */}
+      {/* Key metrics */}
       <div className="stats-metrics">
-        <MetricCard
-          icon="🔥"
-          value={`${data.current_streak} ${data.current_streak === 1 ? 'day' : 'days'}`}
-          label="Current Streak"
-          fire={streakFire}
-        />
-        <MetricCard
-          icon="⭐"
-          value={`${data.best_day_score}/100`}
-          label="Best Day"
-          fire={data.best_day_score >= 90}
-        />
-        <MetricCard
-          icon="💎"
-          value={`${data.perfect_days_30d}`}
-          label="Perfect Days (30d)"
-          fire={data.perfect_days_30d >= 5}
-        />
-        <MetricCard
-          icon="📈"
-          value={`${data.consistency_30d}%`}
-          label="Consistency"
-          fire={data.consistency_30d >= 80}
-        />
+        <MetricCard icon="🔥" value={`${data.current_streak}d`} label="Current Streak" fire={data.current_streak >= 7} />
+        <MetricCard icon="💀" value={`${data.best_day_score}`} label="Best Day" fire={data.best_day_score >= 100} />
+        <MetricCard icon="⚡" value={`${data.perfect_days_30d}`} label="Perfect Days" fire={data.perfect_days_30d >= 3} />
+        <MetricCard icon="🎯" value={`${data.consistency_30d}%`} label="Consistency" fire={data.consistency_30d >= 80} />
       </div>
 
-      {/* Section B: Weekly Spark Chart */}
-      <WeeklyChart
-        scores={data.week.scores}
-        avg={data.week.avg}
-      />
+      {/* Streaks per category */}
+      {streaks && <StreaksSection streaks={streaks} />}
 
-      {/* Section C: Monthly Progress */}
+      {/* X Mode streak (discreet) */}
+      {xModeEnabled && (
+        <div style={{
+          background: 'var(--bg-card)', border: '1px solid var(--border)',
+          borderRadius: '10px', padding: '14px 20px', marginBottom: '16px',
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <span style={{ fontSize: '16px' }}>✖</span>
+            <span style={{ fontSize: '12px', color: '#888' }}>X Mode</span>
+          </div>
+          <span style={{
+            fontSize: '18px', fontWeight: 300,
+            color: xStreak >= 7 ? '#ff8c42' : xStreak > 0 ? '#fff' : '#444',
+          }}>
+            {xStreak > 0 ? `${xStreak}d` : '—'}
+          </span>
+        </div>
+      )}
+
+      {/* Weekly chart */}
+      <WeeklyChart scores={data.week.scores} avg={data.week.avg} />
+
+      {/* Monthly progress */}
       <MonthlyProgress
         scores={data.month.scores}
         avg={data.month.avg}
@@ -458,34 +354,11 @@ export default function StatsDashboard() {
         trend={data.trend_7d}
       />
 
-      {/* Section D: Achievements */}
-      <div style={{
-        background: 'var(--bg-card)',
-        border: '1px solid var(--border)',
-        borderRadius: 'var(--radius-md)',
-        padding: '20px',
-        marginBottom: 'var(--gap-md)',
-      }}>
-        <div style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          marginBottom: '16px',
-        }}>
-          <span style={{ fontSize: '14px', fontWeight: 300, color: 'var(--text-primary)' }}>
-            Achievements
-          </span>
-          <span style={{
-            fontSize: '11px',
-            color: 'var(--text-muted)',
-          }}>
-            {achievements.filter(a => a.unlocked).length}/{achievements.length} unlocked
-          </span>
-        </div>
+      {/* Achievements */}
+      <div style={{ marginTop: '16px' }}>
+        <div style={{ fontSize: '14px', fontWeight: 300, marginBottom: '12px' }}>Achievements</div>
         <div className="achievements-grid">
-          {achievements.map((ach) => (
-            <AchievementCard key={ach.id} ach={ach} />
-          ))}
+          {achievements.map(ach => <AchievementCard key={ach.id} ach={ach} />)}
         </div>
       </div>
     </div>

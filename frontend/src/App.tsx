@@ -275,7 +275,10 @@ function AppInner() {
         nivel={statsSemana.nivel}
       />
 
-      <StatsDashboard />
+      <StatsDashboard
+        xModeEnabled={statsHoy.config?.x_mode_enabled === 'true'}
+        streaks={statsHoy.streaks}
+      />
 
       <FinanzasSection />
 

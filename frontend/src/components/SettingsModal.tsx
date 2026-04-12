@@ -31,6 +31,7 @@ export default function SettingsModal({ onClose }: SettingsModalProps) {
   const [wakeUpGoal, setWakeUpGoal]       = useState('07:00')
   const [focusHoursGoal, setFocusHoursGoal] = useState('4')
   const [pesos, setPesos]                 = useState<number[]>([25, 20, 15, 10, 30])
+  const [xModeEnabled, setXModeEnabled]   = useState(false)
   const [saving, setSaving]               = useState(false)
   const [loaded, setLoaded]               = useState(false)
   const [error, setError]                 = useState<string | null>(null)
@@ -39,6 +40,7 @@ export default function SettingsModal({ onClose }: SettingsModalProps) {
     getConfig().then((cfg) => {
       setWakeUpGoal(cfg.meta_hora_madrugar || '07:00')
       setFocusHoursGoal(cfg.meta_horas_intelectual || '4')
+      setXModeEnabled(String(cfg.x_mode_enabled) === 'true')
       const defaults: Record<string, number> = { gym_running: 25, comer_bien: 20, madrugar: 15, rutina: 10, intelectual: 30 }
       setPesos(CATEGORIAS_CONFIG.map((c) => Number(cfg[c.key] ?? defaults[c.id] ?? 20)))
       setLoaded(true)
@@ -81,6 +83,7 @@ export default function SettingsModal({ onClose }: SettingsModalProps) {
       const payload = [
         { key: 'meta_hora_madrugar',    value: wakeUpGoal },
         { key: 'meta_horas_intelectual', value: focusHoursGoal },
+        { key: 'x_mode_enabled',         value: String(xModeEnabled) },
         ...CATEGORIAS_CONFIG.map((c, i) => ({ key: c.key, value: String(pesos[i]) })),
       ]
       await putConfig(payload)
@@ -185,7 +188,37 @@ export default function SettingsModal({ onClose }: SettingsModalProps) {
               </div>
             </div>
 
-            {/* Section 3: Routine Items (read-only) */}
+            {/* Section 3: X Mode */}
+            <div className="settings-section">
+              <h3>X Mode</h3>
+              <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginBottom: '12px' }}>
+                Discreet personal discipline tracker. Shows as "✖" in the dashboard.
+              </p>
+              <div style={{
+                display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                padding: '12px', background: 'var(--bg-base)', borderRadius: '8px',
+              }}>
+                <span style={{ fontSize: '14px', color: 'var(--text-secondary)' }}>Enable X Mode</span>
+                <button
+                  type="button"
+                  onClick={() => setXModeEnabled(!xModeEnabled)}
+                  style={{
+                    width: '48px', height: '26px', borderRadius: '13px', border: 'none',
+                    background: xModeEnabled ? 'var(--fire-mid)' : '#333',
+                    cursor: 'pointer', position: 'relative', transition: 'background 0.2s',
+                  }}
+                >
+                  <div style={{
+                    width: '20px', height: '20px', borderRadius: '50%', background: '#fff',
+                    position: 'absolute', top: '3px',
+                    left: xModeEnabled ? '25px' : '3px',
+                    transition: 'left 0.2s',
+                  }} />
+                </button>
+              </div>
+            </div>
+
+            {/* Section 4: Routine Items (read-only) */}
             <div className="settings-section">
               <h3>Routine Items</h3>
               <p style={{ fontSize: '13px', color: 'var(--text-muted)', marginBottom: '12px' }}>
