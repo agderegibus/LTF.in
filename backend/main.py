@@ -1,9 +1,14 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from backend.database import engine, Base
-from backend.routers import entries
+from backend.database import engine, Base, SessionLocal
+from backend.routers import entries, config
 
 Base.metadata.create_all(bind=engine)
+
+# Seed config defaults
+db = SessionLocal()
+config.seed_defaults(db)
+db.close()
 
 app = FastAPI(title="Lock In")
 
@@ -16,6 +21,7 @@ app.add_middleware(
 )
 
 app.include_router(entries.router)
+app.include_router(config.router)
 
 
 @app.get("/api/health")
