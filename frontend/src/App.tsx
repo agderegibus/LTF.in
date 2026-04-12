@@ -1,8 +1,11 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useRef } from 'react'
 import type { StatsToday, StatsWeek, EntryOut } from './types'
 import { getStatsToday, getStatsWeek, postEntries, deleteEntry } from './api'
+import { ToastProvider, useToast } from './components/Toast'
+import QuoteBanner from './components/QuoteBanner'
 import TopBar from './components/TopBar'
 import ScoreBanner from './components/ScoreBanner'
+import WhatsNext from './components/WhatsNext'
 import QuickInput from './components/QuickInput'
 import CategoryCard from './components/CategoryCard'
 import WeekHeatmap from './components/WeekHeatmap'
@@ -11,6 +14,7 @@ import SettingsModal from './components/SettingsModal'
 import FinanzasSection from './components/FinanzasSection'
 import BodyMetrics from './components/BodyMetrics'
 import EntriesTable from './components/EntriesTable'
+import Celebration from './components/Celebration'
 
 // ── Category definitions (5 scoring categories) ─────────────────────────────
 
@@ -22,11 +26,11 @@ interface CatDef {
 }
 
 const CATEGORIAS: CatDef[] = [
-  { id: 'gym_running',  nombre: 'Gym & Running', emoji: '🏋️',  peso: 20 },
-  { id: 'comer_bien',   nombre: 'Eat Well',      emoji: '🥗',  peso: 20 },
-  { id: 'madrugar',     nombre: 'Wake Up Early',  emoji: '⏰',  peso: 20 },
-  { id: 'rutina',       nombre: 'Routine',        emoji: '🛏️',  peso: 15 },
-  { id: 'intelectual',  nombre: 'Focus / Deep Work', emoji: '🧠',  peso: 25 },
+  { id: 'gym_running',  nombre: 'Gym & Running', emoji: '\u{1f3cb}\ufe0f',  peso: 20 },
+  { id: 'comer_bien',   nombre: 'Eat Well',      emoji: '\u{1f957}',  peso: 20 },
+  { id: 'madrugar',     nombre: 'Wake Up Early',  emoji: '\u23f0',  peso: 20 },
+  { id: 'rutina',       nombre: 'Routine',        emoji: '\u{1f6cf}\ufe0f',  peso: 15 },
+  { id: 'intelectual',  nombre: 'Focus / Deep Work', emoji: '\u{1f9e0}',  peso: 25 },
 ]
 
 // ── Helper: label per category ──────────────────────────────────────────────
@@ -37,7 +41,7 @@ function getDatoLabel(
   _config: Record<string, any>
 ): string {
   const mias = entries.filter((e) => e.categoria === catId)
-  if (mias.length === 0) return '—'
+  if (mias.length === 0) return '\u2014'
 
   switch (catId) {
     case 'gym_running': {
@@ -50,8 +54,8 @@ function getDatoLabel(
     case 'comer_bien': {
       const sanas = mias.filter(e => e.datos?.sana !== false).length
       const total = mias.length
-      if (total === 0) return '—'
-      return `${sanas}/${total} 🥗`
+      if (total === 0) return '\u2014'
+      return `${sanas}/${total} \u{1f957}`
     }
     case 'intelectual': {
       const horas = mias.reduce((s, e) => s + (Number(e.datos?.horas) || 0), 0)
@@ -62,29 +66,34 @@ function getDatoLabel(
     }
     case 'rutina': {
       const done = mias.filter(e => e.datos?.cumplido).length
-      if (done === 0) return '—'
-      return `${done}/5 ✓`
+      if (done === 0) return '\u2014'
+      return `${done}/5 \u2713`
     }
     case 'madrugar': {
       const e = mias[0]
       const hora = e.datos?.hora_despertar ?? e.datos?.hora ?? ''
       if (hora) return String(hora).slice(0, 5)
-      return '—'
+      return '\u2014'
     }
     default:
       return `${mias.length} entry`
   }
 }
 
-// ── App ─────────────────────────────────────────────────────────────────────
+// ── Inner App (uses toast context) ──────────────────────────────────────────
 
-export default function App() {
+function AppInner() {
   const [statsHoy, setStatsHoy] = useState<StatsToday | null>(null)
   const [statsSemana, setStatsSemana] = useState<StatsWeek | null>(null)
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [modalCat, setModalCat] = useState<string | null>(null)
   const [showSettings, setShowSettings] = useState(false)
+  const [celebrationTrigger, setCelebrationTrigger] = useState(false)
+  const prevScoreRef = useRef<number>(0)
+  const hasShownCelebration = useRef(false)
+
+  const { addToast } = useToast()
 
   const cargar = useCallback(async () => {
     try {
@@ -101,10 +110,22 @@ export default function App() {
 
   useEffect(() => {
     cargar()
-    // Refresh every 5 minutes
     const intervalo = setInterval(cargar, 5 * 60 * 1000)
     return () => clearInterval(intervalo)
   }, [cargar])
+
+  // Celebration trigger when score hits 100
+  useEffect(() => {
+    if (!statsHoy) return
+    const score = Math.round(statsHoy.score_total)
+    if (score >= 100 && prevScoreRef.current < 100 && !hasShownCelebration.current) {
+      setCelebrationTrigger(true)
+      hasShownCelebration.current = true
+      // Reset trigger after animation
+      setTimeout(() => setCelebrationTrigger(false), 4000)
+    }
+    prevScoreRef.current = score
+  }, [statsHoy])
 
   const handleQuickInput = async (texto: string) => {
     await postEntries([
@@ -123,7 +144,7 @@ export default function App() {
   if (cargando) {
     return (
       <div className="loading-screen">
-        <div className="loading-flame">🔥</div>
+        <div className="loading-flame">{'\u{1f525}'}</div>
         <span className="loading-text">loading...</span>
       </div>
     )
@@ -156,28 +177,49 @@ export default function App() {
     )
   }
 
-  // ── Global streak ─────────────────────────────────────────────────────────
+  // ── Score & streak ─────────────────────────────────────────────────────────
+  const score = Math.round(statsHoy.score_total)
+
   const rachaGlobal = Object.values(statsHoy.streaks).reduce(
-    (max, s) => Math.max(max, s.actual),
-    0
+    (max, s) => Math.max(max, s.actual), 0
   )
+
+  // Build category info for WhatsNext
+  const catInfos = CATEGORIAS.map(cat => ({
+    id: cat.id,
+    nombre: cat.nombre,
+    emoji: cat.emoji,
+    peso: statsHoy.config?.[`peso_${cat.id}`] ?? cat.peso,
+    score: statsHoy.scores_por_categoria[cat.id] ?? 0,
+  }))
 
   // ── Render ─────────────────────────────────────────────────────────────────
   return (
     <div className="app fade-in">
-      <TopBar racha={rachaGlobal} onSettingsClick={() => setShowSettings(true)} />
+      <QuoteBanner />
+
+      <TopBar
+        racha={rachaGlobal}
+        score={score}
+        onSettingsClick={() => setShowSettings(true)}
+      />
 
       <ScoreBanner stats={statsHoy} week={statsSemana} />
+
+      <WhatsNext
+        categories={catInfos}
+        totalScore={score}
+        onCategoryClick={(catId) => setModalCat(catId)}
+      />
 
       <QuickInput onSubmit={handleQuickInput} />
 
       {/* Category cards grid */}
       <div className="cards-grid section">
-        {CATEGORIAS.map((cat) => {
-          const score = statsHoy.scores_por_categoria[cat.id] ?? 0
+        {CATEGORIAS.map((cat, index) => {
+          const catScore = statsHoy.scores_por_categoria[cat.id] ?? 0
           const streak = statsHoy.streaks[cat.id] ?? { actual: 0, max: 0 }
           const datoLabel = getDatoLabel(cat.id, statsHoy.entries_hoy, statsHoy.config)
-
           const catEntries = statsHoy.entries_hoy.filter(e => e.categoria === cat.id)
 
           return (
@@ -187,13 +229,14 @@ export default function App() {
               nombre={cat.nombre}
               emoji={cat.emoji}
               datoLabel={datoLabel}
-              score={score}
+              score={catScore}
               peso={statsHoy.config?.[`peso_${cat.id}`] ?? cat.peso}
               racha={streak.actual}
               maxRacha={streak.max}
               entries={catEntries}
               config={statsHoy.config}
               onClick={() => setModalCat(cat.id)}
+              animationIndex={index}
             />
           )
         })}
@@ -213,10 +256,8 @@ export default function App() {
         nivel={statsSemana.nivel}
       />
 
-      {/* Finances section (monthly balance, separate from scoring) */}
       <FinanzasSection />
 
-      {/* Body metrics tracker */}
       <BodyMetrics />
 
       {/* Entry modal */}
@@ -232,6 +273,8 @@ export default function App() {
             onGuardar={async (entries) => {
               await postEntries(entries)
               setModalCat(null)
+              const peso = statsHoy.config?.[`peso_${cat.id}`] ?? cat.peso
+              addToast('Logged!', peso)
               await cargar()
             }}
             onCerrar={() => setModalCat(null)}
@@ -243,6 +286,19 @@ export default function App() {
       {showSettings && (
         <SettingsModal onClose={() => { setShowSettings(false); cargar() }} />
       )}
+
+      {/* Celebration overlay */}
+      <Celebration trigger={celebrationTrigger} />
     </div>
+  )
+}
+
+// ── App wrapper with ToastProvider ───────────────────────────────────────────
+
+export default function App() {
+  return (
+    <ToastProvider>
+      <AppInner />
+    </ToastProvider>
   )
 }

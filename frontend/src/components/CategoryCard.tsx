@@ -13,6 +13,7 @@ interface CategoryCardProps {
   entries: EntryOut[]
   config?: Record<string, any>
   onClick?: () => void
+  animationIndex?: number
 }
 
 function getBarClass(pct: number): string {
@@ -69,17 +70,21 @@ export default function CategoryCard({
   entries,
   config,
   onClick,
+  animationIndex = 0,
 }: CategoryCardProps) {
   const [hovered, setHovered] = useState(false)
 
   const pct = peso > 0 ? Math.min(100, Math.round((score / peso) * 100)) : 0
   const barClass = getBarClass(pct)
   const activo = score > 0
+  const isCompleted = score >= peso && peso > 0
 
   return (
     <div
+      className={`card-enter ${isCompleted ? 'card-completed' : ''}`}
       style={{
         ...styles.card,
+        animationDelay: `${animationIndex * 80}ms`,
         borderColor: hovered
           ? activo ? 'rgba(255, 107, 43, 0.3)' : '#2a2a2a'
           : activo ? 'rgba(255, 107, 43, 0.12)' : '#222222',
@@ -93,8 +98,19 @@ export default function CategoryCard({
       onMouseLeave={() => setHovered(false)}
       onClick={onClick}
     >
-      {/* + icon on hover */}
-      {onClick && (
+      {/* Completed badge */}
+      {isCompleted && (
+        <span style={{
+          position: 'absolute', top: 8, right: 8,
+          fontSize: 12, color: '#ff8c42',
+          background: 'rgba(255, 107, 43, 0.15)',
+          borderRadius: '50%',
+          width: 22, height: 22,
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+        }}>{'\u2713'}</span>
+      )}
+      {/* + icon on hover (only when not completed) */}
+      {onClick && !isCompleted && (
         <span style={{
           position: 'absolute', top: 10, right: 10,
           fontSize: 14, color: 'var(--fire-mid)',

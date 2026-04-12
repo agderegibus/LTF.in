@@ -889,3 +889,273 @@ html, body {
     font-size: 12px;
   }
 }
+
+/* ══════════════════════════════════════════════
+   UX OVERHAUL — Score Ring, Quotes, Toasts, etc.
+   ══════════════════════════════════════════════ */
+
+/* Score ring */
+.score-ring-container {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 32px;
+}
+
+.score-ring {
+  position: relative;
+  width: 140px;
+  height: 140px;
+  flex-shrink: 0;
+}
+
+.score-ring svg {
+  transform: rotate(-90deg);
+}
+
+.score-ring-value {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.score-ring-value .number {
+  font-size: 36px;
+  font-weight: 200;
+  font-variant-numeric: tabular-nums;
+}
+
+.score-ring-value .of-100 {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: -4px;
+}
+
+@keyframes ring-glow {
+  0%, 100% { filter: drop-shadow(0 0 4px rgba(255, 107, 43, 0.3)); }
+  50% { filter: drop-shadow(0 0 12px rgba(255, 107, 43, 0.6)); }
+}
+
+.score-ring.perfect svg {
+  animation: ring-glow 2s ease-in-out infinite;
+}
+
+/* Quote banner */
+.quote-banner {
+  padding: 16px 24px;
+  margin-bottom: 8px;
+}
+
+.quote-card {
+  background: var(--bg-card);
+  border-left: 3px solid var(--fire-mid);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  padding: 16px 20px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  animation: fadeIn 0.6s ease;
+}
+
+.quote-text {
+  font-style: italic;
+  font-size: 14px;
+  color: var(--fire-mid);
+  line-height: 1.5;
+  flex: 1;
+}
+
+.quote-author {
+  font-size: 11px;
+  color: var(--text-muted);
+  text-align: right;
+  margin-top: 6px;
+}
+
+.quote-refresh {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 14px;
+  padding: 4px;
+  border-radius: 4px;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+
+.quote-refresh:hover {
+  color: var(--fire-mid);
+  background: rgba(255, 107, 43, 0.1);
+}
+
+/* What's next */
+.whats-next {
+  padding: 0 24px 12px;
+}
+
+.whats-next-card {
+  background: linear-gradient(135deg, rgba(255, 107, 43, 0.06), rgba(255, 140, 66, 0.03));
+  border: 1px solid rgba(255, 107, 43, 0.15);
+  border-radius: var(--radius-sm);
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.whats-next-card:hover {
+  background: linear-gradient(135deg, rgba(255, 107, 43, 0.1), rgba(255, 140, 66, 0.06));
+  border-color: rgba(255, 107, 43, 0.3);
+}
+
+.whats-next-card .emoji {
+  font-size: 18px;
+  animation: pulse-fire-emoji 2s ease-in-out infinite;
+}
+
+@keyframes pulse-fire-emoji {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.15); }
+}
+
+/* Card animations */
+.card-enter {
+  animation: cardEnter 0.4s ease forwards;
+  opacity: 0;
+}
+
+@keyframes cardEnter {
+  from { opacity: 0; transform: translateY(12px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Completed card glow */
+@keyframes pulse-fire-border {
+  0%, 100% { border-color: rgba(255, 107, 43, 0.3); box-shadow: 0 0 8px rgba(255, 107, 43, 0.1); }
+  50% { border-color: rgba(255, 140, 66, 0.5); box-shadow: 0 0 16px rgba(255, 107, 43, 0.25); }
+}
+
+.card-completed {
+  animation: cardEnter 0.4s ease forwards, pulse-fire-border 3s ease-in-out 0.4s infinite;
+}
+
+/* Toast notifications */
+.toast-container {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 300;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.toast {
+  background: var(--bg-card);
+  border: 1px solid rgba(255, 107, 43, 0.3);
+  border-radius: var(--radius-sm);
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  animation: toastIn 0.3s ease forwards;
+  pointer-events: auto;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+}
+
+.toast .pts {
+  color: var(--fire-mid);
+  font-weight: 600;
+}
+
+@keyframes toastIn {
+  from { opacity: 0; transform: translateX(40px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.toast.exiting {
+  animation: toastOut 0.3s ease forwards;
+}
+
+@keyframes toastOut {
+  from { opacity: 1; transform: translateX(0); }
+  to { opacity: 0; transform: translateX(40px); }
+}
+
+/* Celebration particles */
+.celebration {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 400;
+  overflow: hidden;
+}
+
+.celebration-particle {
+  position: absolute;
+  animation: particleRise linear forwards;
+}
+
+@keyframes particleRise {
+  0% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-400px) scale(0.3); }
+}
+
+/* Greeting */
+.greeting-text {
+  font-size: 18px;
+  font-weight: 300;
+  letter-spacing: -0.5px;
+}
+
+.greeting-subtitle {
+  font-size: 11px;
+  color: var(--fire-mid);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  margin-top: 2px;
+}
+
+.greeting-status {
+  font-size: 10px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+/* Mobile improvements for score ring */
+@media (max-width: 768px) {
+  .score-ring-container {
+    flex-direction: column;
+    text-align: center;
+    gap: 16px;
+  }
+  .score-ring {
+    width: 120px;
+    height: 120px;
+  }
+  .score-ring-value .number {
+    font-size: 28px;
+  }
+  .toast-container {
+    bottom: 16px;
+    right: 16px;
+    left: 16px;
+  }
+  .whats-next {
+    padding: 0 12px 12px;
+  }
+  .quote-banner {
+    padding: 12px 12px;
+  }
+}

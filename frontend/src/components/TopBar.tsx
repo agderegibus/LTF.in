@@ -1,9 +1,27 @@
 interface TopBarProps {
   racha: number
+  score: number
   onSettingsClick: () => void
 }
 
-export default function TopBar({ racha, onSettingsClick }: TopBarProps) {
+function getGreeting(): string {
+  const hour = new Date().getHours()
+  if (hour >= 5 && hour < 12) return 'Good morning'
+  if (hour >= 12 && hour < 17) return 'Good afternoon'
+  if (hour >= 17 && hour < 21) return 'Good evening'
+  return 'Night owl mode'
+}
+
+function getStatusText(score: number): string {
+  if (score === 100) return 'PERFECT DAY. \u{1f525}\u{1f525}\u{1f525}'
+  if (score >= 80) return 'Beast mode. \u{1f525}'
+  if (score >= 60) return 'Solid progress.'
+  if (score >= 30) return 'Building momentum.'
+  if (score > 0) return 'Getting started...'
+  return "Time to start. Let's go."
+}
+
+export default function TopBar({ racha, score, onSettingsClick }: TopBarProps) {
   const ahora = new Date()
   const fecha = ahora.toLocaleDateString('en-US', {
     weekday: 'long',
@@ -11,13 +29,20 @@ export default function TopBar({ racha, onSettingsClick }: TopBarProps) {
     month: 'long',
   })
 
+  const greeting = getGreeting()
+  const status = getStatusText(score)
+
   return (
     <header style={styles.header}>
       <div style={styles.left}>
-        <span style={styles.logo}>lock in</span>
+        <div>
+          <div className="greeting-text">{greeting}</div>
+          <div className="greeting-subtitle">lock in</div>
+          <div className="greeting-status">{status}</div>
+        </div>
         {racha > 0 && (
           <span style={styles.badge}>
-            🔥 {racha} {racha === 1 ? 'day' : 'days'}
+            &#x1f525; {racha} {racha === 1 ? 'day' : 'days'}
           </span>
         )}
       </div>
@@ -54,12 +79,6 @@ const styles: Record<string, React.CSSProperties> = {
     display: 'flex',
     alignItems: 'center',
     gap: '12px',
-  },
-  logo: {
-    fontSize: '22px',
-    fontWeight: 300,
-    letterSpacing: '0.04em',
-    color: '#ffffff',
   },
   badge: {
     fontSize: '10px',

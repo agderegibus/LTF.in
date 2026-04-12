@@ -1,8 +1,10 @@
+import { useState, useEffect } from 'react'
 import type { StatsToday, StatsWeek } from '../types'
 
 interface ScoreBannerProps {
   stats: StatsToday
   week: StatsWeek
+  yesterdayScore?: number
 }
 
 function getScoreColor(score: number): string {
@@ -14,78 +16,141 @@ function getScoreColor(score: number): string {
 
 function getLevelEmoji(nivel: string): string {
   const mapa: Record<string, string> = {
-    'S': '👑',
-    'A': '⚡',
-    'B': '🔥',
-    'C': '📈',
-    'D': '🌱',
+    'S': '\u{1f451}',
+    'A': '\u26a1',
+    'B': '\u{1f525}',
+    'C': '\u{1f4c8}',
+    'D': '\u{1f331}',
   }
-  return mapa[nivel] ?? '📊'
+  return mapa[nivel] ?? '\u{1f4ca}'
 }
 
-export default function ScoreBanner({ stats, week }: ScoreBannerProps) {
+export default function ScoreBanner({ stats, week, yesterdayScore }: ScoreBannerProps) {
   const score = Math.round(stats.score_total)
   const scoreColor = getScoreColor(score)
 
-  // Racha global = max streak de cualquier categoría
+  // Count-up animation
+  const [displayScore, setDisplayScore] = useState(0)
+  useEffect(() => {
+    const target = score
+    const duration = 1500
+    const startTime = Date.now()
+    const animate = () => {
+      const elapsed = Date.now() - startTime
+      const progress = Math.min(elapsed / duration, 1)
+      const eased = 1 - Math.pow(1 - progress, 3) // ease-out cubic
+      setDisplayScore(Math.round(eased * target))
+      if (progress < 1) requestAnimationFrame(animate)
+    }
+    requestAnimationFrame(animate)
+  }, [score])
+
+  // Streak global
   const rachaGlobal = Object.values(stats.streaks).reduce(
-    (max, s) => Math.max(max, s.actual),
-    0
+    (max, s) => Math.max(max, s.actual), 0
   )
 
-  // Hábitos completados hoy (categorías con score > 0)
-  const habitosCompletados = Object.values(stats.scores_por_categoria).filter(
-    (s) => s > 0
-  ).length
+  // Habits done
+  const habitosCompletados = Object.values(stats.scores_por_categoria).filter(s => s > 0).length
   const totalHabitos = Object.keys(stats.scores_por_categoria).length
 
   const nivel = week.nivel
   const nivelEmoji = getLevelEmoji(nivel)
 
+  // SVG ring params
+  const size = 140
+  const stroke = 6
+  const radius = (size - stroke) / 2
+  const circumference = 2 * Math.PI * radius
+  const pct = Math.min(score, 100) / 100
+  const offset = circumference * (1 - pct)
+  const isPerfect = score >= 100
+
+  // Delta vs yesterday
+  const delta = yesterdayScore !== undefined ? score - yesterdayScore : null
+
   return (
     <div style={styles.banner}>
-      {/* Fondo decorativo */}
       <div style={styles.bgGlow} />
 
-      <div style={styles.inner}>
-        {/* Score principal */}
-        <div style={styles.scoreBlock}>
-          <span style={{ ...styles.scoreNum, color: scoreColor }}>
-            {score}
-          </span>
-          <span style={styles.scoreDenom}>/100</span>
-          <div style={styles.scoreLabel} className="label">
-            today's score
+      <div className="score-ring-container">
+        {/* SVG Ring */}
+        <div className={`score-ring ${isPerfect ? 'perfect' : ''}`}>
+          <svg width={size} height={size}>
+            <defs>
+              <linearGradient id="fireGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="#ff6b2b" />
+                <stop offset="100%" stopColor="#ffb347" />
+              </linearGradient>
+            </defs>
+            {/* Background ring */}
+            <circle
+              cx={size / 2}
+              cy={size / 2}
+              r={radius}
+              fill="none"
+              stroke="#222"
+              strokeWidth={stroke}
+            />
+            {/* Progress ring */}
+            <circle
+              cx={size / 2}
+              cy={size / 2}
+              r={radius}
+              fill="none"
+              stroke="url(#fireGrad)"
+              strokeWidth={stroke}
+              strokeLinecap="round"
+              strokeDasharray={circumference}
+              strokeDashoffset={offset}
+              style={{ transition: 'stroke-dashoffset 1.5s cubic-bezier(0.4, 0, 0.2, 1)' }}
+            />
+          </svg>
+          <div className="score-ring-value">
+            <span className="number" style={{ color: scoreColor }}>
+              {displayScore}
+            </span>
+            <span className="of-100">/100</span>
           </div>
         </div>
 
-        {/* Divisor */}
-        <div style={styles.divider} />
+        {/* Stats to the right */}
+        <div style={styles.statsColumn}>
+          {delta !== null && (
+            <div style={{
+              fontSize: 13,
+              color: delta >= 0 ? '#ff8c42' : '#555',
+              marginBottom: 8,
+              fontWeight: 500,
+            }}>
+              {delta > 0 ? `\u2191${delta}` : delta < 0 ? `\u2193${Math.abs(delta)}` : '='} vs yesterday
+            </div>
+          )}
 
-        {/* Stats laterales */}
-        <div style={styles.statsRow}>
-          <StatBox
-            label="streak"
-            value={rachaGlobal > 0 ? `${rachaGlobal}d` : '—'}
-            icon="🔥"
-            highlight={rachaGlobal >= 3}
-          />
-          <StatBox
-            label="habits"
-            value={`${habitosCompletados}/${totalHabitos}`}
-            icon="✓"
-            highlight={habitosCompletados >= totalHabitos * 0.75}
-          />
-          <StatBox
-            label="level"
-            value={nivel}
-            icon={nivelEmoji}
-            highlight={score >= 60}
-          />
+          <div style={styles.statsRow}>
+            <StatBox
+              label="streak"
+              value={rachaGlobal > 0 ? `${rachaGlobal}d` : '\u2014'}
+              icon="\u{1f525}"
+              highlight={rachaGlobal >= 3}
+            />
+            <StatBox
+              label="habits"
+              value={`${habitosCompletados}/${totalHabitos}`}
+              icon="\u2713"
+              highlight={habitosCompletados >= totalHabitos * 0.75}
+            />
+            <StatBox
+              label="level"
+              value={nivel}
+              icon={nivelEmoji}
+              highlight={score >= 60}
+            />
+          </div>
         </div>
       </div>
 
-      {/* Barra de progreso del score */}
+      {/* Progress bar */}
       <div style={styles.progressTrack}>
         <div
           style={{
@@ -118,17 +183,10 @@ function StatBox({
   return (
     <div style={statStyles.box}>
       <div style={statStyles.icon}>{icon}</div>
-      <div
-        style={{
-          ...statStyles.value,
-          color: highlight ? '#ff8c42' : '#cccccc',
-        }}
-      >
+      <div style={{ ...statStyles.value, color: highlight ? '#ff8c42' : '#cccccc' }}>
         {value}
       </div>
-      <div className="label" style={statStyles.label}>
-        {label}
-      </div>
+      <div className="label" style={statStyles.label}>{label}</div>
     </div>
   )
 }
@@ -152,56 +210,21 @@ const styles: Record<string, React.CSSProperties> = {
     background: 'radial-gradient(circle, rgba(255,107,43,0.06) 0%, transparent 70%)',
     pointerEvents: 'none',
   },
-  inner: {
+  statsColumn: {
     display: 'flex',
-    alignItems: 'center',
-    gap: '32px',
-    paddingBottom: '24px',
-  },
-  scoreBlock: {
-    display: 'flex',
-    alignItems: 'baseline',
-    gap: '4px',
-    flexWrap: 'wrap' as const,
-    position: 'relative',
-  },
-  scoreNum: {
-    fontSize: '72px',
-    fontWeight: 200,
-    lineHeight: 1,
-    letterSpacing: '-0.02em',
-    transition: 'color 0.5s ease',
-  },
-  scoreDenom: {
-    fontSize: '28px',
-    fontWeight: 300,
-    color: '#ff8c42',
-    alignSelf: 'flex-start',
-    paddingTop: '12px',
-  },
-  scoreLabel: {
-    position: 'absolute',
-    bottom: '-18px',
-    left: '2px',
-    width: '100%',
-  },
-  divider: {
-    width: '1px',
-    height: '60px',
-    background: '#222222',
-    flexShrink: 0,
+    flexDirection: 'column',
+    flex: 1,
   },
   statsRow: {
     display: 'flex',
     gap: '32px',
-    flex: 1,
   },
   progressTrack: {
     height: '3px',
     background: '#222222',
     marginLeft: '-32px',
     marginRight: '-32px',
-    marginTop: '0',
+    marginTop: '24px',
   },
   progressFill: {
     height: '100%',
