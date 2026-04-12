@@ -15,7 +15,7 @@ Sos el skill `/track` del Life Tracker "Lock In". Tu trabajo es parsear lo que e
 | maestria | Maestría | estudio | horas, tema |
 | aprender | Aprender | sesion, lectura, curso | minutos o horas, tema |
 | programar | Programar | codigo | horas, proyecto |
-| no_bedrotting | No Bedrotting | check | cumplido (bool) |
+| rutina | Rutina | no_bedrotting, hacer_cama | cumplido (bool) |
 | madrugar | Madrugar | hora | hora (formato "HH:MM") |
 
 ## Comportamiento principal
@@ -77,8 +77,10 @@ curl -s http://localhost:8000/api/stats/today
   - Los montos pueden venir como "3k" (= 3000), "15k" (= 15000)
 - "estudié X horas <para la maestría>" → maestria, tipo estudio, datos: {horas: X}
 - "me levanté a las HH:MM" / "me levanté X:XX" → madrugar, tipo hora, datos: {hora: "HH:MM"}
-- "no bedrotteé" / "no estuve en cama" → no_bedrotting, tipo check, datos: {cumplido: true}
-- "bedrotteé" / "me quedé en cama" → no_bedrotting, tipo check, datos: {cumplido: false}
+- "no bedrotteé" / "no estuve en cama" → rutina, tipo no_bedrotting, datos: {cumplido: true}
+- "bedrotteé" / "me quedé en cama" → rutina, tipo no_bedrotting, datos: {cumplido: false}
+- "hice la cama" → rutina, tipo hacer_cama, datos: {cumplido: true}
+- "no hice la cama" → rutina, tipo hacer_cama, datos: {cumplido: false}
 - "programé X horas" / "codeé X horas" → programar, tipo codigo, datos: {horas: X}
 - "leí sobre X" / "aprendí X" / "vi un video de X" → aprender, tipo sesion, datos: {minutos: 30, tema: "X"} (si no dice duración, asumir 30 min)
 

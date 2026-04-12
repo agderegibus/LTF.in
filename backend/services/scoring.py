@@ -4,7 +4,7 @@ CATEGORIAS = {
     "gym_running": {"peso": 15},
     "comer_bien": {"peso": 15},
     "madrugar": {"peso": 15},
-    "no_bedrotting": {"peso": 10},
+    "rutina": {"peso": 10},
     "maestria": {"peso": 15},
     "programar": {"peso": 15},
     "aprender": {"peso": 10},
@@ -37,10 +37,19 @@ def _score_madrugar(entries: list[dict], meta: str) -> int:
     return max(0, round(15 - puntos_perdidos))
 
 
-def _score_bedrotting(entries: list[dict]) -> int:
+def _score_rutina(entries: list[dict]) -> int:
+    """Rutina tiene sub-items: no_bedrotting y hacer_cama. 5 pts cada uno."""
     if not entries:
         return 0
-    return 10 if entries[0].get("datos", {}).get("cumplido", False) else 0
+    no_bedrot = any(
+        e.get("datos", {}).get("cumplido", False)
+        for e in entries if e.get("tipo") == "no_bedrotting"
+    )
+    hizo_cama = any(
+        e.get("datos", {}).get("cumplido", False)
+        for e in entries if e.get("tipo") == "hacer_cama"
+    )
+    return (5 if no_bedrot else 0) + (5 if hizo_cama else 0)
 
 
 def _score_horas(entries: list[dict], meta_horas: float, peso: int) -> int:
@@ -79,7 +88,7 @@ def calcular_score_diario(entries_por_cat: dict[str, list[dict]], config: dict) 
         entries_por_cat.get("madrugar", []),
         config.get("meta_hora_madrugar", "07:00"),
     )
-    scores["no_bedrotting"] = _score_bedrotting(entries_por_cat.get("no_bedrotting", []))
+    scores["rutina"] = _score_rutina(entries_por_cat.get("rutina", []))
     scores["maestria"] = _score_horas(
         entries_por_cat.get("maestria", []),
         config.get("meta_horas_maestria", 2),

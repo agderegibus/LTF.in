@@ -11,7 +11,10 @@ def test_score_dia_perfecto():
             {"tipo": "comida", "datos": {"sana": True}},
         ],
         "madrugar": [{"tipo": "hora", "datos": {"hora": "06:30"}}],
-        "no_bedrotting": [{"tipo": "check", "datos": {"cumplido": True}}],
+        "rutina": [
+            {"tipo": "no_bedrotting", "datos": {"cumplido": True}},
+            {"tipo": "hacer_cama", "datos": {"cumplido": True}},
+        ],
         "maestria": [{"tipo": "estudio", "datos": {"horas": 3}}],
         "programar": [{"tipo": "codigo", "datos": {"horas": 3}}],
         "aprender": [{"tipo": "sesion", "datos": {"minutos": 45}}],
@@ -50,6 +53,22 @@ def test_score_madrugar_tarde():
     resultado = calcular_score_diario(entries_por_cat, config)
     # 60 min tarde / 8 min por punto = 7.5 puntos perdidos → 15 - 7.5 = 7.5 → round = 8
     assert resultado["scores_por_categoria"]["madrugar"] == 8
+
+
+def test_score_rutina_parcial():
+    entries_por_cat = {
+        "rutina": [
+            {"tipo": "no_bedrotting", "datos": {"cumplido": True}},
+        ],
+    }
+    config = {
+        "meta_hora_madrugar": "07:00",
+        "meta_horas_maestria": 2,
+        "meta_horas_programar": 2,
+        "presupuesto_diario": 20000,
+    }
+    resultado = calcular_score_diario(entries_por_cat, config)
+    assert resultado["scores_por_categoria"]["rutina"] == 5
 
 
 def test_score_finanzas_sobre_presupuesto():
