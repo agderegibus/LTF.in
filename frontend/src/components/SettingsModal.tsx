@@ -22,16 +22,16 @@ const RUTINA_ITEMS = [
 ]
 
 const PRESETS: Record<string, number[]> = {
-  'Balanced':           [20, 20, 20, 15, 25],
-  'Fitness Focus':      [30, 20, 20, 10, 20],
-  'Intellectual Focus': [15, 15, 20, 15, 35],
+  'Balanced':           [25, 20, 15, 10, 30],
+  'Fitness Focus':      [35, 15, 15, 10, 25],
+  'Intellectual Focus': [20, 15, 15, 10, 40],
 }
 
 export default function SettingsModal({ onClose }: SettingsModalProps) {
   const [wakeUpGoal, setWakeUpGoal]       = useState('07:00')
   const [focusHoursGoal, setFocusHoursGoal] = useState('4')
   const [weeklyKmGoal, setWeeklyKmGoal]   = useState('20')
-  const [pesos, setPesos]                 = useState<number[]>([20, 20, 20, 15, 25])
+  const [pesos, setPesos]                 = useState<number[]>([25, 20, 15, 10, 30])
   const [saving, setSaving]               = useState(false)
   const [loaded, setLoaded]               = useState(false)
   const [error, setError]                 = useState<string | null>(null)
@@ -41,7 +41,8 @@ export default function SettingsModal({ onClose }: SettingsModalProps) {
       setWakeUpGoal(cfg.meta_hora_madrugar || '07:00')
       setFocusHoursGoal(cfg.meta_horas_intelectual || '4')
       setWeeklyKmGoal(cfg.meta_km_semanal || '20')
-      setPesos(CATEGORIAS_CONFIG.map((c) => Number(cfg[c.key] ?? (c.id === 'intelectual' ? 25 : c.id === 'rutina' ? 15 : 20))))
+      const defaults: Record<string, number> = { gym_running: 25, comer_bien: 20, madrugar: 15, rutina: 10, intelectual: 30 }
+      setPesos(CATEGORIAS_CONFIG.map((c) => Number(cfg[c.key] ?? defaults[c.id] ?? 20)))
       setLoaded(true)
     })
   }, [])

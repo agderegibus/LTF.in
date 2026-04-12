@@ -52,3 +52,20 @@ export async function putConfig(updates: { key: string; value: string }[]): Prom
     body: JSON.stringify(updates),
   })
 }
+
+export async function getFinanzasBalance(month?: string): Promise<any> {
+  const params = month ? `?month=${month}` : ''
+  return fetchJson(`/finanzas/balance${params}`)
+}
+
+export async function logMetric(tipo: string, valor: number, fecha?: string): Promise<any> {
+  return fetchJson('/metrics', {
+    method: 'POST',
+    body: JSON.stringify({ tipo, valor, fecha }),
+  })
+}
+
+export async function getMetricHistory(tipo: string, days?: number): Promise<any> {
+  const params = `?tipo=${tipo}${days ? `&days=${days}` : ''}`
+  return fetchJson(`/metrics/history${params}`)
+}

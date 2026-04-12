@@ -577,6 +577,105 @@ html, body {
   }
 }
 
+/* Balance cards */
+.balance-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--gap-sm);
+  margin-bottom: var(--gap-md);
+}
+
+.balance-card {
+  background: var(--bg-base);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  text-align: center;
+}
+
+.balance-card .amount {
+  font-size: 20px;
+  font-weight: 300;
+  margin-top: 4px;
+}
+
+.balance-total {
+  text-align: center;
+  padding: 16px;
+  background: var(--bg-base);
+  border-radius: var(--radius-sm);
+  margin-bottom: var(--gap-md);
+}
+
+.balance-total .amount {
+  font-size: 28px;
+  font-weight: 200;
+}
+
+.finance-list {
+  margin-bottom: var(--gap-md);
+}
+
+.finance-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  border-bottom: 1px solid #1a1a1a;
+  font-size: 13px;
+}
+
+.finance-add {
+  display: flex;
+  gap: var(--gap-sm);
+  margin-top: var(--gap-sm);
+}
+
+/* Body metrics */
+.metrics-section {
+  margin-top: var(--gap-lg);
+}
+
+.metrics-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--gap-lg);
+}
+
+.metrics-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--gap-sm);
+  margin-bottom: var(--gap-md);
+}
+
+.metric-stat {
+  text-align: center;
+  padding: 8px;
+  background: var(--bg-base);
+  border-radius: var(--radius-sm);
+}
+
+.metric-stat .value {
+  font-size: 18px;
+  font-weight: 300;
+  color: var(--fire-mid);
+}
+
+.chart-container {
+  height: 200px;
+  margin: var(--gap-md) 0;
+}
+
+@media (max-width: 768px) {
+  .balance-cards {
+    grid-template-columns: 1fr;
+  }
+  .metrics-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
 /* Settings grid (legacy small modal) */
 .settings-grid {
   display: flex;

@@ -9,6 +9,7 @@ import WeekHeatmap from './components/WeekHeatmap'
 import EntryModal from './components/EntryModal'
 import SettingsModal from './components/SettingsModal'
 import FinanzasSection from './components/FinanzasSection'
+import BodyMetrics from './components/BodyMetrics'
 import EntriesTable from './components/EntriesTable'
 
 // ── Category definitions (5 scoring categories) ─────────────────────────────
@@ -212,11 +213,11 @@ export default function App() {
         nivel={statsSemana.nivel}
       />
 
-      {/* Finances section (separate from scoring) */}
-      <FinanzasSection
-        entries={statsHoy.entries_hoy}
-        onRefresh={cargar}
-      />
+      {/* Finances section (monthly balance, separate from scoring) */}
+      <FinanzasSection />
+
+      {/* Body metrics tracker */}
+      <BodyMetrics />
 
       {/* Entry modal */}
       {modalCat && (() => {
