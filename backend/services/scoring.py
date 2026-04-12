@@ -24,11 +24,11 @@ def _score_gym(entries: list[dict], peso: int) -> int:
 
 
 def _score_comer(entries: list[dict], peso: int) -> int:
+    """Score based on healthy meals out of 3 expected (almuerzo, merienda, cena)."""
     if not entries:
         return 0
-    total = len(entries)
     sanas = sum(1 for e in entries if e.get("datos", {}).get("sana", False))
-    return round((sanas / total) * peso)
+    return round((sanas / 3) * peso)
 
 
 def _score_madrugar(entries: list[dict], meta: str, peso: int) -> int:
