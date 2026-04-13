@@ -92,6 +92,7 @@ function AppInner() {
   const [error, setError] = useState<string | null>(null)
   const [modalCat, setModalCat] = useState<string | null>(null)
   const [showSettings, setShowSettings] = useState(false)
+  const [selectedDate, setSelectedDate] = useState<string | null>(null) // null = today
   const [celebrationTrigger, setCelebrationTrigger] = useState(false)
   const prevScoreRef = useRef<number>(0)
   const hasShownCelebration = useRef(false)
@@ -115,7 +116,10 @@ function AppInner() {
   const cargar = useCallback(async () => {
     try {
       setError(null)
-      const [hoy, semana] = await Promise.all([getStatsToday(), getStatsWeek()])
+      const [hoy, semana] = await Promise.all([
+        getStatsToday(selectedDate || undefined),
+        getStatsWeek(),
+      ])
       setStatsHoy(hoy)
       setStatsSemana(semana)
     } catch (e) {
@@ -123,7 +127,7 @@ function AppInner() {
     } finally {
       setCargando(false)
     }
-  }, [])
+  }, [selectedDate])
 
   cargarRef.current = cargar
 
@@ -151,7 +155,7 @@ function AppInner() {
     await postEntries(entries.map(e => ({
       ...e,
       fuente: 'web',
-    })))
+    })), selectedDate || undefined)
     playSound('log')
     addToast(`Logged ${entries.length} ${entries.length === 1 ? 'entry' : 'entries'}!`, 0)
     await cargar()
@@ -217,6 +221,8 @@ function AppInner() {
       <TopBar
         racha={rachaGlobal}
         score={score}
+        selectedDate={selectedDate}
+        onDateChange={setSelectedDate}
         onSettingsClick={() => setShowSettings(true)}
       />
 
@@ -329,7 +335,7 @@ function AppInner() {
             catEmoji={isXMode ? '✖' : cat!.emoji}
             entriesHoy={statsHoy.entries_hoy}
             onGuardar={async (entries) => {
-              await postEntries(entries)
+              await postEntries(entries, selectedDate || undefined)
               setModalCat(null)
               const peso = isXMode ? Number(statsHoy.config?.peso_x_mode || 0) : (statsHoy.config?.[`peso_${cat!.id}`] ?? cat!.peso)
               playSound('log')

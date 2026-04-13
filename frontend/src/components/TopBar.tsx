@@ -4,6 +4,8 @@ import { getQuoteOfTheDay, getRandomQuote } from '../quotes'
 interface TopBarProps {
   racha: number
   score: number
+  selectedDate: string | null // null = today
+  onDateChange: (date: string | null) => void
   onSettingsClick: () => void
 }
 
@@ -24,25 +26,43 @@ function getStatusText(score: number): string {
   return 'time to start'
 }
 
-export default function TopBar({ racha, score, onSettingsClick }: TopBarProps) {
+export default function TopBar({ racha, score, selectedDate, onDateChange, onSettingsClick }: TopBarProps) {
   const [quote, setQuote] = useState(getQuoteOfTheDay())
 
-  const ahora = new Date()
-  const fecha = ahora.toLocaleDateString('en-US', {
+  // Date logic
+  const todayStr = new Date().toLocaleDateString('en-CA') // YYYY-MM-DD
+  const viewDate = selectedDate || todayStr
+  const viewDateObj = new Date(viewDate + 'T12:00:00')
+  const isToday = !selectedDate || selectedDate === todayStr
+
+  const fecha = viewDateObj.toLocaleDateString('en-US', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
   })
 
-  const greeting = getGreeting()
-  const status = getStatusText(score)
+  const prevDay = () => {
+    const d = new Date(viewDateObj)
+    d.setDate(d.getDate() - 1)
+    onDateChange(d.toLocaleDateString('en-CA'))
+  }
+  const nextDay = () => {
+    const d = new Date(viewDateObj)
+    d.setDate(d.getDate() + 1)
+    const next = d.toLocaleDateString('en-CA')
+    onDateChange(next >= todayStr ? null : next)
+  }
+  const goToday = () => onDateChange(null)
+
+  const greeting = isToday ? getGreeting() : ''
+  const status = isToday ? getStatusText(score) : ''
 
   return (
     <header style={styles.header}>
       <div style={styles.left}>
         <div style={styles.titleLine}>
-          <span style={styles.greeting}>{greeting.toLowerCase()}.</span>
-          <span style={styles.status}>{status.toLowerCase()}.</span>
+          {isToday && <span style={styles.greeting}>{greeting.toLowerCase()}.</span>}
+          {isToday && <span style={styles.status}>{status.toLowerCase()}.</span>}
           <span style={styles.title}>lock in.</span>
         </div>
         <div style={styles.quoteRow}>
@@ -61,7 +81,16 @@ export default function TopBar({ racha, score, onSettingsClick }: TopBarProps) {
             🔥 {racha} {racha === 1 ? 'day' : 'days'}
           </span>
         )}
-        <span style={styles.fecha}>{fecha}</span>
+        <div style={styles.dateNav}>
+          <button onClick={prevDay} type="button" style={styles.navBtn}>‹</button>
+          <span style={{ ...styles.fecha, cursor: isToday ? 'default' : 'pointer' }} onClick={isToday ? undefined : goToday}>
+            {isToday ? fecha : `${fecha}`}
+          </span>
+          <button onClick={nextDay} type="button" style={{ ...styles.navBtn, opacity: isToday ? 0.3 : 1 }} disabled={isToday}>›</button>
+          {!isToday && (
+            <button onClick={goToday} type="button" style={styles.todayBtn}>Today</button>
+          )}
+        </div>
         <button
           onClick={onSettingsClick}
           type="button"
@@ -161,6 +190,35 @@ const styles: Record<string, React.CSSProperties> = {
     fontSize: '11px',
     color: '#555',
     whiteSpace: 'nowrap' as const,
+  },
+  dateNav: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '4px',
+  },
+  navBtn: {
+    background: 'none',
+    border: '1px solid #2a2a2a',
+    borderRadius: '6px',
+    padding: '2px 8px',
+    cursor: 'pointer',
+    fontSize: '16px',
+    color: '#888',
+    lineHeight: 1,
+    transition: 'all 0.15s ease',
+  },
+  todayBtn: {
+    background: 'rgba(255,107,43,0.12)',
+    border: '1px solid rgba(255,107,43,0.25)',
+    borderRadius: '6px',
+    padding: '2px 10px',
+    cursor: 'pointer',
+    fontSize: '10px',
+    fontWeight: 600,
+    letterSpacing: '0.08em',
+    textTransform: 'uppercase' as const,
+    color: '#ff8c42',
+    marginLeft: '4px',
   },
   gearBtn: {
     background: 'none',

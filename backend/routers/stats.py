@@ -50,8 +50,8 @@ def _get_streaks(db: Session) -> dict[str, dict]:
 
 
 @router.get("/today")
-def stats_today(db: Session = Depends(get_db)):
-    hoy = today_arg()
+def stats_today(fecha: str | None = None, db: Session = Depends(get_db)):
+    hoy = date.fromisoformat(fecha) if fecha else today_arg()
     entries = db.query(Entry).filter(Entry.fecha == hoy).all()
     entries_dict = _entries_a_dict(entries)
     config = _get_config(db)

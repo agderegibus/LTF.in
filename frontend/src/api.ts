@@ -11,8 +11,9 @@ async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
   return resp.json()
 }
 
-export async function getStatsToday(): Promise<StatsToday> {
-  return fetchJson('/stats/today')
+export async function getStatsToday(fecha?: string): Promise<StatsToday> {
+  const params = fecha ? `?fecha=${fecha}` : ''
+  return fetchJson(`/stats/today${params}`)
 }
 
 export async function getStatsWeek(): Promise<StatsWeek> {
