@@ -929,10 +929,10 @@ git commit -m "feat: stats router — today, week, achievements"
 - [ ] **Step 1: Create .env file**
 
 ```
-STRAVA_CLIENT_ID=223792
-STRAVA_CLIENT_SECRET=55c915436baeed0a780da50e2dc054e4a5add76f
-STRAVA_ACCESS_TOKEN=3e14a2a85800f245a026399077f33aaec6d12b3d
-STRAVA_REFRESH_TOKEN=64cef83cc5459bec1ef59999c86175d347d947ce
+STRAVA_CLIENT_ID=your_client_id
+STRAVA_CLIENT_SECRET=your_client_secret
+STRAVA_ACCESS_TOKEN=your_access_token
+STRAVA_REFRESH_TOKEN=your_refresh_token
 ```
 
 - [ ] **Step 2: Write failing tests**

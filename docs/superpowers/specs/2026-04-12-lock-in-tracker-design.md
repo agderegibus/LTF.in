@@ -98,7 +98,7 @@ tracker/
 | Campo | Tipo | Descripción |
 |-------|------|-------------|
 | id | INTEGER PK | Siempre 1 (single user) |
-| client_id | TEXT | 223792 |
+| client_id | TEXT | YOUR_CLIENT_ID |
 | client_secret | TEXT | Encriptado o en .env |
 | access_token | TEXT | Token actual |
 | refresh_token | TEXT | Para renovar |
@@ -215,7 +215,7 @@ Ejemplos iniciales:
 ## Integración Strava
 
 ### Setup
-- Client ID: 223792 (en .env)
+- Client ID: YOUR_CLIENT_ID (en .env)
 - Client Secret: en .env
 - Callback URL: `http://localhost:8000/api/strava/callback`
 
