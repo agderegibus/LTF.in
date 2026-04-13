@@ -1,4 +1,5 @@
 from datetime import date, timedelta
+from backend.timezone import today_arg
 from calendar import monthrange
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
@@ -18,7 +19,7 @@ def balance_mensual(
     if month:
         year, mes = map(int, month.split("-"))
     else:
-        hoy = date.today()
+        hoy = today_arg()
         year, mes = hoy.year, hoy.month
 
     _, last_day = monthrange(year, mes)

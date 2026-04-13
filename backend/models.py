@@ -2,13 +2,14 @@ from datetime import date, datetime
 from sqlalchemy import Integer, String, Text, Date, DateTime, JSON, Float
 from sqlalchemy.orm import Mapped, mapped_column
 from backend.database import Base
+from backend.timezone import now_arg
 
 
 class Entry(Base):
     __tablename__ = "entries"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    timestamp: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+    timestamp: Mapped[datetime] = mapped_column(DateTime, default=now_arg)
     fecha: Mapped[date] = mapped_column(Date)
     categoria: Mapped[str] = mapped_column(String(50))
     tipo: Mapped[str] = mapped_column(String(50))

@@ -1,4 +1,4 @@
-from datetime import date
+from backend.timezone import today_arg
 
 
 def test_health(client):
@@ -34,7 +34,7 @@ def test_crear_entries_bulk(client):
 
 
 def test_listar_entries_por_fecha(client):
-    hoy = date.today().isoformat()
+    hoy = today_arg().isoformat()
     client.post("/api/entries/bulk", json={
         "entries": [
             {"categoria": "finanzas", "tipo": "gasto", "datos": {"monto": 5000, "concepto": "almuerzo"}, "fuente": "manual"}
@@ -57,7 +57,7 @@ def test_borrar_entry(client):
     delete_resp = client.delete(f"/api/entries/{entry_id}")
     assert delete_resp.status_code == 200
 
-    hoy = date.today().isoformat()
+    hoy = today_arg().isoformat()
     entries = client.get(f"/api/entries?fecha={hoy}").json()
     assert len(entries) == 0
 

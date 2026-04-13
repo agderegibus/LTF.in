@@ -1,4 +1,5 @@
 from datetime import date, timedelta
+from backend.timezone import today_arg
 from collections import defaultdict
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
@@ -50,7 +51,7 @@ def _get_streaks(db: Session) -> dict[str, dict]:
 
 @router.get("/today")
 def stats_today(db: Session = Depends(get_db)):
-    hoy = date.today()
+    hoy = today_arg()
     entries = db.query(Entry).filter(Entry.fecha == hoy).all()
     entries_dict = _entries_a_dict(entries)
     config = _get_config(db)
@@ -80,7 +81,7 @@ def stats_today(db: Session = Depends(get_db)):
 
 @router.get("/week")
 def stats_week(db: Session = Depends(get_db)):
-    hoy = date.today()
+    hoy = today_arg()
     lunes = hoy - timedelta(days=hoy.weekday())
     dias = []
     total = 0
@@ -163,7 +164,7 @@ def stats_achievements(db: Session = Depends(get_db)):
 @router.get("/dashboard")
 def stats_dashboard(db: Session = Depends(get_db)):
     """Comprehensive stats for the gamified dashboard."""
-    hoy = date.today()
+    hoy = today_arg()
     config = _get_config(db)
 
     # Last 30 days scores

@@ -1,4 +1,5 @@
 from datetime import date, timedelta
+from backend.timezone import today_arg
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
@@ -17,7 +18,7 @@ class MetricIn(BaseModel):
 @router.post("")
 def log_metric(payload: MetricIn, db: Session = Depends(get_db)):
     """Log a body metric (weight, body fat, etc.)."""
-    fecha = date.fromisoformat(payload.fecha) if payload.fecha else date.today()
+    fecha = date.fromisoformat(payload.fecha) if payload.fecha else today_arg()
     entry = Entry(
         fecha=fecha,
         categoria="metricas",
@@ -37,7 +38,7 @@ def metric_history(
     db: Session = Depends(get_db),
 ):
     """Get metric history for charting."""
-    desde = date.today() - timedelta(days=days)
+    desde = today_arg() - timedelta(days=days)
     entries = (
         db.query(Entry)
         .filter(

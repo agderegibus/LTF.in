@@ -1,4 +1,5 @@
 from datetime import date, datetime
+from backend.timezone import today_arg
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
@@ -37,7 +38,7 @@ class EntryOut(BaseModel):
 
 @router.post("/bulk")
 def crear_entries_bulk(payload: BulkEntriesIn, db: Session = Depends(get_db)):
-    fecha_target = date.fromisoformat(payload.fecha) if payload.fecha else date.today()
+    fecha_target = date.fromisoformat(payload.fecha) if payload.fecha else today_arg()
     creadas = []
     for e in payload.entries:
         entry = Entry(
@@ -60,7 +61,7 @@ def crear_entries_bulk(payload: BulkEntriesIn, db: Session = Depends(get_db)):
 
 @router.get("")
 def listar_entries(fecha: str | None = None, db: Session = Depends(get_db)):
-    fecha_target = date.fromisoformat(fecha) if fecha else date.today()
+    fecha_target = date.fromisoformat(fecha) if fecha else today_arg()
     entries = db.query(Entry).filter(Entry.fecha == fecha_target).order_by(Entry.timestamp).all()
     return [EntryOut.model_validate(e) for e in entries]
 

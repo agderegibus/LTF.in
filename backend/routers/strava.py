@@ -72,7 +72,8 @@ def sync(db: Session = Depends(get_db)):
     except Exception as e:
         return {"error": f"No se pudo obtener token: {str(e)}", "actividades": 0}
 
-    after = int((datetime.utcnow() - timedelta(hours=48)).timestamp())
+    from backend.timezone import now_arg
+    after = int((now_arg() - timedelta(hours=48)).timestamp())
 
     try:
         activities = strava_service.get_activities(access_token, after_timestamp=after)
