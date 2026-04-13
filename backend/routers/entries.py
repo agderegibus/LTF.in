@@ -39,8 +39,26 @@ class EntryOut(BaseModel):
 @router.post("/bulk")
 def crear_entries_bulk(payload: BulkEntriesIn, db: Session = Depends(get_db)):
     fecha_target = date.fromisoformat(payload.fecha) if payload.fecha else today_arg()
+    # Categories that only allow one entry per day (replace if exists)
+    UNICAS_POR_DIA = {"madrugar", "x_mode"}
+
     creadas = []
     for e in payload.entries:
+        # If unique-per-day category, replace existing
+        if e.categoria in UNICAS_POR_DIA:
+            existente = db.query(Entry).filter(
+                Entry.fecha == fecha_target,
+                Entry.categoria == e.categoria,
+            ).first()
+            if existente:
+                existente.tipo = e.tipo
+                existente.datos = e.datos
+                existente.texto_original = e.texto_original
+                existente.fuente = e.fuente
+                db.flush()
+                creadas.append(existente)
+                continue
+
         entry = Entry(
             fecha=fecha_target,
             categoria=e.categoria,
